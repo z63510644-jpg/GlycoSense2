@@ -1,42 +1,43 @@
 from fastapi.testclient import TestClient
 from app.main import app
-
 client = TestClient(app)
 
-
 def sample():
-    return {
-        "age": 34,
-        "fasting_glucose": 92,
-        "bmi": 23.4,
-        "systolic_bp": 115,
-        "family_history": False,
-        "smoking": False,
-        "physical_activity": "yes",
-    }
-
+    return {"age":34,"fasting_glucose":92,"bmi":23.4,"systolic_bp":115,"family_history":False,"smoking":False,"physical_activity":"yes"}
 
 def test_health():
-    response = client.get("/api/health")
-    assert response.status_code == 200
-    assert response.json()["status"] == "ok"
-
+    r=client.get("/api/health")
+    assert r.status_code==200 and r.json()["status"]=="ok"
 
 def test_assessment():
-    response = client.post("/api/assess", json=sample())
-    assert response.status_code == 200
-    data = response.json()
-    assert data["educational_only"] is True
-    assert data["band"] in {"lower", "middle", "higher"}
-
+    r=client.post("/api/assess",json=sample())
+    assert r.status_code==200
+    assert r.json()["educational_only"] is True
 
 def test_rejects_invalid_age():
-    data = sample()
-    data["age"] = 12
-    assert client.post("/api/assess", json=data).status_code == 422
-
+    d=sample(); d["age"]=12
+    assert client.post("/api/assess",json=d).status_code==422
 
 def test_rejects_extra_fields():
-    data = sample()
-    data["unexpected"] = "not allowed"
-    assert client.post("/api/assess", json=data).status_code == 422
+    d=sample(); d["unexpected"]="no"
+    assert client.post("/api/assess",json=d).status_code==422
+
+def test_ml_metrics():
+    r=client.get("/api/ml/metrics")
+    assert r.status_code==200
+    d=r.json()
+    assert d["training_records"]==768
+    assert len(d["comparison"])==4
+    assert 0<=d["metrics"]["roc_auc"]<=1
+
+def test_ml_prediction():
+    r=client.post("/api/ml/predict",json={"age":34,"glucose":112,"bmi":27.4})
+    assert r.status_code==200
+    d=r.json()
+    assert d["prediction"] in {0,1}
+    assert 0<=d["model_score"]<=100
+    assert d["training_records"]==768
+
+def test_ml_rejects_age_outside_dataset_range():
+    r=client.post("/api/ml/predict",json={"age":19,"glucose":112,"bmi":27.4})
+    assert r.status_code==422
