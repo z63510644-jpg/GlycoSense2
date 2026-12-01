@@ -1,6 +1,6 @@
 import React,{useMemo,useState} from "react";
 import {Activity,ArrowLeft,ArrowRight,Check,Cigarette,ClipboardList,FlaskConical,Globe2,HeartPulse,Moon,RotateCcw,Sun,Sparkles,Stethoscope,Users,AlertTriangle,BookOpen,CalendarCheck,Phone,Printer,ShieldCheck,House,Search,FileText,Settings,Info,ChartNoAxesColumnIncreasing} from "lucide-react";
-const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\/$/,"");
+const API=(import.meta.env.VITE_API_BASE_URL||"https://glycosense2-api.vercel.app").replace(/\/$/,"");
 const EMPTY={age:"",hba1c:"",fasting_glucose:"",ogtt_2h:"",bmi:"",systolic_bp:"",family_history:null,smoking:null,physical_activity:""};
 const DEMOS={low:{age:"29",hba1c:"5.2",fasting_glucose:"91",ogtt_2h:"118",bmi:"22.6",systolic_bp:"112",family_history:false,smoking:false,physical_activity:"yes"},mid:{age:"46",hba1c:"6.0",fasting_glucose:"116",ogtt_2h:"174",bmi:"29.8",systolic_bp:"138",family_history:true,smoking:false,physical_activity:"no"},very:{age:"63",hba1c:"8.4",fasting_glucose:"188",ogtt_2h:"258",bmi:"34.7",systolic_bp:"168",family_history:true,smoking:true,physical_activity:"no"}};
 const TXT={
