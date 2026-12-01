@@ -42,3 +42,23 @@ jobs:
           name: glycosense-model-evaluation
           path: backend/artifacts/
           if-no-files-found: error
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -t glycosense-api ./backend
+      - name: Run container and verify API endpoints
+        run: |
+          docker run -d --name glycosense-api -p 8000:8000 glycosense-api
+          trap 'docker logs glycosense-api || true; docker rm -f glycosense-api || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/health; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:8000/api/health
+          curl --fail --silent --show-error http://127.0.0.1:8000/api/ml/metrics -o /tmp/ml-metrics.json
+          python -c "import json; d=json.load(open('/tmp/ml-metrics.json')); assert len(d['comparison']) == 5; print('Verified five model comparisons in /api/ml/metrics')"
