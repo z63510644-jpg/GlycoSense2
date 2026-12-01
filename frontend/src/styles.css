@@ -272,13 +272,13 @@ footer{display:flex;justify-content:space-between;gap:15px;padding:22px 3px 0;co
 .score-modern-copy{min-width:0;max-width:620px}
 .score-modern-copy h3{font:800 clamp(18px,2vw,23px) Manrope,'Cairo',sans-serif;line-height:1.4;margin:9px 0}
 .score-modern-copy .result-intro{max-width:540px}
-.score-ring{--score:0;width:116px;height:116px;flex:0 0 116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--score)*1%),var(--line) 0);position:relative}
+.score-ring{--score:0%;width:116px;height:116px;flex:0 0 116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--score),var(--line) 0);position:relative}
 .score-ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--panel)}
 .score-ring>div{position:relative;display:flex;align-items:baseline;gap:2px}
 .score-ring strong{font:800 31px Manrope,sans-serif;letter-spacing:-1.5px;color:var(--text)}
 .score-ring span{font:600 10px Manrope,sans-serif;color:var(--muted)}
-.score-ring.mid{background:conic-gradient(#dcb16c calc(var(--score)*1%),var(--line) 0)}
-.score-ring.high,.score-ring.very{background:conic-gradient(#df8888 calc(var(--score)*1%),var(--line) 0)}
+.score-ring.mid{background:conic-gradient(#dcb16c var(--score),var(--line) 0)}
+.score-ring.high,.score-ring.very{background:conic-gradient(#df8888 var(--score),var(--line) 0)}
 .score-level-row{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:10px}
 .guidance-section .section-heading{align-items:flex-start}
 .guidance-section .section-heading>div:last-child{min-width:0}
