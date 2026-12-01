@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from .ml_model import get_model_info, predict_diabetes
+from .ml_model import get_model_info, get_stability_report, predict_diabetes
 
 app = FastAPI(title="GlycoSense API", version="2.2.0", description="Educational health-indicator and machine-learning demonstration API. Not a diagnostic service.")
 allowed_origins = [o.strip() for o in os.getenv("FRONTEND_ORIGINS", "").split(",") if o.strip()]
@@ -56,6 +56,12 @@ def health():
 @app.get("/api/ml/metrics")
 def ml_metrics():
     return get_model_info()
+
+
+@app.get("/api/ml/stability")
+def ml_stability():
+    """Run and cache 1,000 randomized evaluations on explicit user request."""
+    return get_stability_report()
 
 
 @app.post("/api/clinical/interpret")
