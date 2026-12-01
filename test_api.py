@@ -3,6 +3,7 @@ from app.main import app
 
 client = TestClient(app)
 
+
 def sample():
     return {
         "age": 34,
@@ -14,8 +15,12 @@ def sample():
         "physical_activity": "yes",
     }
 
+
 def test_health():
-    assert client.get("/api/health").status_code == 200
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
 
 def test_assessment():
     response = client.post("/api/assess", json=sample())
@@ -24,7 +29,14 @@ def test_assessment():
     assert data["educational_only"] is True
     assert data["band"] in {"lower", "middle", "higher"}
 
+
 def test_rejects_invalid_age():
     data = sample()
     data["age"] = 12
+    assert client.post("/api/assess", json=data).status_code == 422
+
+
+def test_rejects_extra_fields():
+    data = sample()
+    data["unexpected"] = "not allowed"
     assert client.post("/api/assess", json=data).status_code == 422

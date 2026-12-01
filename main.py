@@ -1,24 +1,34 @@
 from __future__ import annotations
 
+import os
+from typing import Literal
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
 
 app = FastAPI(
     title="GlycoSense API",
-    version="2.0.0",
+    version="2.1.0",
     description="Educational health-indicator demonstration API. Not a diagnostic service.",
 )
 
-# In production, replace "*" with the exact deployed frontend origin(s).
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
-)
+# Set FRONTEND_ORIGINS in production, e.g. "https://your-site.vercel.app".
+# Local Vite development uses a proxy, so no permissive wildcard is needed.
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+
 
 class AssessmentInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -30,6 +40,7 @@ class AssessmentInput(BaseModel):
     smoking: bool
     physical_activity: Literal["yes", "no"]
 
+
 class AssessmentOutput(BaseModel):
     score: int
     band: Literal["lower", "middle", "higher"]
@@ -37,17 +48,15 @@ class AssessmentOutput(BaseModel):
     note: str
     educational_only: bool = True
 
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "service": "GlycoSense API"}
 
+
 @app.post("/api/assess", response_model=AssessmentOutput)
 def assess(payload: AssessmentInput):
-    """
-    Transparent illustrative rules only.
-    This is NOT a validated clinical model, diagnosis, or probability.
-    Replace only after review and validation by qualified clinical experts.
-    """
+    """Transparent illustrative rules only; not a validated clinical model."""
     factors: list[str] = []
     points = 0
 
