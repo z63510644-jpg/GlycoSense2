@@ -46,6 +46,9 @@ return <div className={"app "+(dark?"dark":"light")} dir={rtl?"rtl":"ltr"}>
     <div className="advice-card"><div className="section-kicker">{rtl?"درجة النموذج":"MODEL OUTPUT SCORE"}</div><div className="score-number" style={{fontSize:"34px"}}>{mlResult.model_score.toFixed(1)}<small>%</small></div></div>
     <div className="advice-card"><div className="section-kicker">{rtl?"دقة الاختبار":"HOLDOUT ACCURACY"}</div><div className="score-number" style={{fontSize:"34px"}}>{(mlResult.metrics.accuracy*100).toFixed(1)}<small>%</small></div></div>
     <div className="advice-card"><div className="section-kicker">ROC-AUC</div><div className="score-number" style={{fontSize:"34px"}}>{(mlResult.metrics.roc_auc*100).toFixed(1)}<small>%</small></div></div>
+    <div className="advice-card"><div className="section-kicker">PRECISION</div><div className="score-number" style={{fontSize:"34px"}}>{(mlResult.metrics.precision*100).toFixed(1)}<small>%</small></div></div>
+    <div className="advice-card"><div className="section-kicker">RECALL</div><div className="score-number" style={{fontSize:"34px"}}>{(mlResult.metrics.recall*100).toFixed(1)}<small>%</small></div></div>
+    <div className="advice-card"><div className="section-kicker">F1-SCORE</div><div className="score-number" style={{fontSize:"34px"}}>{(mlResult.metrics.f1*100).toFixed(1)}<small>%</small></div></div>
   </div>
   <div className="factor-heading"><h3>{rtl?"مقارنة النماذج (5-Fold CV)":"Model comparison (5-fold CV)"}</h3><span>{mlResult.training_records} {rtl?"سجل تدريب":"training records"}</span></div>
   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:"9px",marginTop:"12px"}}>
