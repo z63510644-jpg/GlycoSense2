@@ -726,3 +726,13 @@ footer{color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
 @media(prefers-reduced-motion:reduce){
   .app :where(button,a,input){transition:none!important}
 }
+
+
+/* Focused two-screen flow: no persistent sidebar. Analysis switches
+   directly from the input dashboard to the results dashboard. */
+.app{display:block;grid-template-columns:minmax(0,1fr);min-height:100vh}
+.side-rail{display:none!important}
+.app-content{width:100%;min-width:0}
+@media(max-width:620px){
+  .app{display:block;padding-bottom:0}
+}
