@@ -50,10 +50,7 @@ return <div className={"app "+(dark?"dark":"light")} dir={rtl?"rtl":"ltr"}>
     <div className="advice-card"><div className="section-kicker">RECALL</div><div className="score-number" style={{fontSize:"34px"}}>{(mlResult.metrics.recall*100).toFixed(1)}<small>%</small></div></div>
     <div className="advice-card"><div className="section-kicker">F1-SCORE</div><div className="score-number" style={{fontSize:"34px"}}>{(mlResult.metrics.f1*100).toFixed(1)}<small>%</small></div></div>
   </div>
-  <div className="factor-heading"><h3>{rtl?"مقارنة النماذج (5-Fold CV)":"Model comparison (5-fold CV)"}</h3><span>{mlResult.training_records} {rtl?"سجل تدريب":"training records"}</span></div>
-  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:"9px",marginTop:"12px"}}>
-    {mlResult.comparison.map(item=><div className="factor-item" key={item.model} style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:"5px"}}><strong>{item.model}</strong><span>{rtl?"متوسط ROC-AUC: ":"Mean ROC-AUC: "}{(item.cv_roc_auc*100).toFixed(1)}%</span></div>)}
-  </div>
+  <div className="factor-heading"><h3>{rtl?"بيانات التدريب":"Training data"}</h3><span>{mlResult.training_records} {rtl?"سجل تدريب":"training records"}</span></div>
   <p className="score-note" style={{marginTop:"16px"}}><ShieldCheck size={15}/>{rtl?mlResult.notes.ar:mlResult.notes.en}</p>
 </section>
 <section className="panel-card guidance-section"><div className="section-heading"><div className="section-icon"><BookOpen size={19}/></div><div><div className="section-kicker">GUIDANCE</div><h3>{t.advice}</h3></div></div><div className="advice-grid">{advice[band].map(([a,b],i)=><article className="advice-card" key={a}><div className="advice-number">0{i+1}</div><div><h4>{t[a]}</h4><p><b>{rtl?"مثال عملي:":"Example:"}</b> {t[b]}</p></div></article>)}</div></section>
