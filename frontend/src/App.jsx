@@ -25,8 +25,8 @@ return <div className={"app "+(dark?"dark":"light")} dir={rtl?"rtl":"ltr"}>
 {page==="input"?<section className="workspace"><div className="form-panel"><div className="panel-heading"><div><div className="section-kicker">01 / INPUT</div><h2>{t.input}</h2><p>{t.inputSub}</p></div><div className="heading-icon"><ClipboardList size={22}/></div></div>
 <div className="demo-strip"><div className="demo-icon"><FlaskConical size={18}/></div><div className="demo-copy"><strong>{t.demo}</strong><span>{t.demoSub}</span></div><button className="demo-button" type="button" onClick={demo}><Sparkles size={15}/>{rtl?"تجربة":"Try"}</button></div>
 <form onSubmit={analyze}><div className="form-section-title"><span>01</span><b>{rtl?"القياسات الأساسية":"Core measurements"}</b><i/></div><div className="field-grid">
-<Field label={t.age} unit={t.years} value={form.age} onChange={v=>update("age",v)} min="21" max="81"/>
-<Field label={t.glucose} unit="mg/dL" value={form.fasting_glucose} onChange={v=>update("fasting_glucose",v)} min="40" max="300" step="0.1"/>
+<Field label={t.age} unit={t.years} value={form.age} onChange={v=>update("age",v)} min="18" max="110"/>
+<Field label={t.hba1c} unit="%" value={form.hba1c} onChange={v=>update("hba1c",v)} min="3" max="20" step="0.1"/><Field label={t.fasting} unit="mg/dL" value={form.fasting_glucose} onChange={v=>update("fasting_glucose",v)} min="20" max="700" step="0.1"/><Field label={t.ogtt} unit="mg/dL" value={form.ogtt_2h} onChange={v=>update("ogtt_2h",v)} min="20" max="700" step="0.1"/>
 <Field label={t.bmi} unit="kg/m²" value={form.bmi} onChange={v=>update("bmi",v)} min="10" max="80" step="0.1"/>
 <Field label={t.bp} unit="mmHg" value={form.systolic_bp} onChange={v=>update("systolic_bp",v)} min="60" max="260"/></div>
 <div className="form-section-title second"><span>02</span><b>{rtl?"العادات والتاريخ الصحي":"Lifestyle & history"}</b><i/></div><div className="question-list">
@@ -53,7 +53,9 @@ return <div className={"app "+(dark?"dark":"light")} dir={rtl?"rtl":"ltr"}>
   </div>
   <div className="factor-heading"><h3>{rtl?"بيانات التدريب":"Training data"}</h3><span>{mlResult.training_records} {rtl?"سجل تدريب":"training records"}</span></div>
   <p className="score-note" style={{marginTop:"16px"}}><ShieldCheck size={15}/>{rtl?mlResult.notes.ar:mlResult.notes.en}</p>
-</section>
+  <div className="stability-actions"><button className="secondary-button" type="button" onClick={runStability} disabled={stabilityBusy}>{stabilityBusy?t.stabilityBusy:t.stabilityButton}</button></div>
+  {stability&&<div className="stability-results"><h4>{t.stabilityTitle}</h4><div className="stability-grid">{Object.entries(stability.metrics).map(([key,value])=><div className="stability-metric" key={key}><strong>{key.toUpperCase()}</strong><span>{(value.mean*100).toFixed(1)}%</span><small>± {(value.std*100).toFixed(1)}%</small><small>{(value.min*100).toFixed(1)}–{(value.max*100).toFixed(1)}%</small></div>)}</div><p>{t.stabilityNote}</p><p>{stability.runs} {rtl?"تجربة":"runs"} · {stability.training_records} {rtl?"سجلًا":"records"}</p></div>}
+</section>}
 <section className="panel-card guidance-section"><div className="section-heading"><div className="section-icon"><BookOpen size={19}/></div><div><div className="section-kicker">GUIDANCE</div><h3>{t.advice}</h3></div></div><div className="advice-grid">{advice[band].map(([a,b],i)=><article className="advice-card" key={a}><div className="advice-number">0{i+1}</div><div><h4>{t[a]}</h4><p><b>{rtl?"مثال عملي:":"Example:"}</b> {t[b]}</p></div></article>)}</div></section>
 <section className="panel-card daily-panel"><div className="section-heading"><div className="section-icon"><CalendarCheck size={19}/></div><div><div className="section-kicker">NEXT STEPS</div><h3>{t.plan}</h3></div></div><div className="daily-grid">{[1,2,3].map(i=><div className="daily-item" key={i}><span>{i}</span><p>{t["g"+i]}</p></div>)}</div></section>
 <section className="panel-card care-panel"><div className="section-heading"><div className="section-icon"><Stethoscope size={19}/></div><div><div className="section-kicker">HEALTHCARE</div><h3>{t.care}</h3></div></div><p>{t.careText}</p><div className="emergency-card"><div className="emergency-icon"><Phone size={18}/></div><div><strong>{t.urgent}</strong><p>{t.urgentText}</p></div></div></section></div>
