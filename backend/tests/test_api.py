@@ -3,7 +3,7 @@ from app.main import app
 client = TestClient(app)
 
 def sample():
-    return {"age":34,"fasting_glucose":92,"bmi":23.4,"systolic_bp":115,"family_history":False,"smoking":False,"physical_activity":"yes"}
+    return {"age":34,"glucose_2h":92,"bmi":23.4,"systolic_bp":115,"family_history":False,"smoking":False,"physical_activity":"yes"}
 
 def test_health():
     r=client.get("/api/health")
