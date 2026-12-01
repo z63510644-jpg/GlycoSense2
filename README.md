@@ -32,13 +32,17 @@ The script prints the Accuracy, Precision, Recall, F1, and ROC-AUC table and sav
 
 The script generates the measured values from the checked-in dataset and installed scikit-learn version. It writes the complete table to artifacts/results.csv and prints it to the terminal. No placeholder or illustrative scores are presented as measured results here.
 
+Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 614 training records and 154 holdout test records from the 768-row dataset.
+
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
-| Logistic Regression | See results.csv | See results.csv | See results.csv | See results.csv | See results.csv |
-| Random Forest | See results.csv | See results.csv | See results.csv | See results.csv | See results.csv |
-| SVM | See results.csv | See results.csv | See results.csv | See results.csv | See results.csv |
-| KNN | See results.csv | See results.csv | See results.csv | See results.csv | See results.csv |
-| Decision Tree | See results.csv | See results.csv | See results.csv | See results.csv | See results.csv |
+| Logistic Regression | 0.6948 | 0.5574 | 0.6296 | 0.5913 | 0.7869 |
+| Random Forest | 0.7338 | 0.6066 | 0.6852 | 0.6435 | 0.8089 |
+| SVM | 0.7403 | 0.6029 | 0.7593 | 0.6721 | 0.8071 |
+| KNN | 0.7468 | 0.6596 | 0.5741 | 0.6139 | 0.7784 |
+| Decision Tree | 0.7208 | 0.5663 | 0.8704 | 0.6861 | 0.8013 |
+
+These are single-split dataset metrics, not cross-validation estimates or clinical performance claims. The generated CSV and three PNG charts are also uploaded as the **glycosense-model-evaluation** artifact in [the successful GitHub Actions run](https://github.com/z63510644-jpg/GlycoSense2/actions/runs/46748603839).
 
 ## API endpoints
 
