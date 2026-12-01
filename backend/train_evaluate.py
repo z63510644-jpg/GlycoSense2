@@ -25,7 +25,7 @@ def main():
     names=list(results)
     fig,axes=plt.subplots(2,3,figsize=(14,9))
     for ax,name in zip(axes.flat,names):
-        cm=results[name]["confusion_matrix"]["matrix"]
+        cm=pd.DataFrame(results[name]["confusion_matrix"]["matrix"]).to_numpy()
         ConfusionMatrixDisplay(cm,display_labels=["Class 0","Class 1"]).plot(ax=ax,colorbar=False,values_format="d")
         ax.set_title(name)
     for ax in axes.flat[len(names):]:
