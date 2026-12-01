@@ -257,3 +257,11 @@ footer{display:flex;justify-content:space-between;gap:15px;padding:22px 3px 0;co
 .stability-metric small{font-size:8px;color:var(--muted)}
 .stability-results>p{font-size:9px;line-height:1.7;color:var(--muted);margin:12px 0 0}
 @media(max-width:700px){.clinical-test-grid{grid-template-columns:1fr}.stability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.clinical-value{font-size:24px}}
+
+.profile-note{font-size:10px;line-height:1.7;color:var(--muted);margin:5px 0 0}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.profile-grid>div{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--input);min-width:0}
+.profile-grid span{font-size:9px;line-height:1.5;color:var(--muted)}
+.profile-grid strong{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.stability-panel>.secondary-button{padding:0 15px;margin-top:13px}
+@media(max-width:560px){.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
