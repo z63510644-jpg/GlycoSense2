@@ -1,90 +1,78 @@
-# GlycoSense2 — corrected deployment structure
+# GlycoSense2
 
-This package reorganizes the existing GlycoSense2 code into the directory layout expected by its deployment configuration and fixes the frontend-to-API URL for separate hosting.
+A bilingual Arabic/English educational health-indicator demo with a React/Vite frontend and a FastAPI backend.
 
-## Project structure
+## Repository layout
 
 ```text
-GlycoSense2/
-├── backend/
-│   ├── app/
-│   │   ├── __init__.py
-│   │   └── main.py
-│   ├── tests/test_api.py
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── styles.css
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
-│   └── .env.example
-├── docker-compose.yml
-├── .gitignore
-└── README.md
+frontend/
+  src/App.jsx
+  src/main.jsx
+  src/styles.css
+  index.html
+  package.json
+  vite.config.js
+  .env.example
+backend/
+  app/__init__.py
+  app/main.py
+  tests/test_api.py
+  requirements.txt
+  Dockerfile
+  .env.example
+docker-compose.yml
+.gitignore
+README.md
 ```
 
 ## Run locally
 
-### Backend
+### 1. Start the API
+
 ```bash
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+# Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-### Frontend (second terminal)
+### 2. Start the frontend in a second terminal
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`. Vite proxies `/api` requests to the local FastAPI service on port 8000.
 
-## Deploy separately
+Open http://localhost:5173. Vite proxies /api requests to http://127.0.0.1:8000.
 
-### Backend on Render (Docker)
-- Create a new Web Service from this repository.
-- Select Docker as the runtime.
-- Set the Dockerfile path to `backend/Dockerfile`.
-- Set the build context/root directory to `backend` if the dashboard asks for it.
-- Add `FRONTEND_ORIGINS` with the exact deployed Vercel origin, e.g. `https://your-project.vercel.app`.
-- After deployment, check `https://YOUR-API-HOST/api/health`.
+## Deployment
 
-### Frontend on Vercel
-- Import this repository.
-- Set the Root Directory to `frontend`.
+### Frontend (Vercel)
+- Import this repository and set Root Directory to `frontend`.
 - Framework preset: Vite.
 - Build command: `npm run build`.
 - Output directory: `dist`.
-- Add environment variable `VITE_API_BASE_URL` with the deployed API origin, e.g. `https://your-api.onrender.com` (no trailing slash).
-- Redeploy after adding or changing the variable.
+- Set `VITE_API_BASE_URL` to the deployed backend origin (no trailing slash).
 
-The actual Vercel and Render URLs must be supplied after deployment. Do not paste placeholder URLs.
+### Backend (Render or another Docker host)
+- Create a Docker web service from this repository.
+- Set Dockerfile path to `backend/Dockerfile` and build context/root directory to `backend`.
+- Set `FRONTEND_ORIGINS` to the exact deployed frontend origin.
+- After deployment, check `/api/health`.
 
-## Docker Compose development
-From the repository root:
-```bash
-docker compose up --build
-```
-Open `http://localhost:5173`.
+Do not use the example/placeholder URLs as real deployment URLs.
 
 ## Tests
+
 ```bash
 cd backend
 pip install -r requirements.txt
 pytest -q
 ```
 
-## Important medical limitation
-The included scoring logic is a simple illustrative ruleset. It is not clinically validated, is not a medical diagnosis or probability, and must not be used for medical decisions. A qualified clinical team must review and validate any future clinical logic.
+## Medical and privacy notice
 
-## Performance and privacy
-This is not a load-tested production service. Requests are stateless and no patient record is stored by this starter. Production capacity depends on hosting resources, worker configuration, network conditions, and measured workload. Run load tests against the selected hosting plan before making concurrency or speed claims. Add monitoring, rate limiting, request limits, TLS, and a privacy/security review before collecting real patient information.
+The scoring logic is a simple illustrative ruleset. It is not clinically validated and must not be used for diagnosis or medical decisions. The demo API is stateless and does not persist submitted patient data. Before any real-patient use, obtain clinical validation and complete privacy, security, monitoring, rate-limit, and load-testing reviews. No production performance or concurrency guarantee is implied.
