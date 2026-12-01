@@ -232,3 +232,36 @@ footer{display:flex;justify-content:space-between;gap:15px;padding:22px 3px 0;co
 @media(max-width:560px){.results-toolbar h2{font-size:22px}.panel-card{padding:19px 15px;border-radius:16px}.score-number{font-size:48px}.score-top{align-items:center}.daily-grid{grid-template-columns:1fr}.results-footer-actions{display:grid;grid-template-columns:1fr 1fr}.results-footer-actions .secondary-button,.results-footer-actions .primary-button{justify-content:center;padding:0 8px;font-size:9px}.advice-card{padding:11px}.back-button{font-size:9px;padding:0 9px}}
 [dir="rtl"] .back-button svg,[dir="rtl"] .results-footer-actions svg{transform:rotate(180deg)}
 @media print{.topbar,.intro,.results-toolbar .back-button,.results-footer-actions,footer{display:none!important}.app{background:#fff!important;color:#111!important}.main-shell{max-width:none;padding:0}.results-page{display:block}.results-grid{grid-template-columns:1fr 1fr}.panel-card{box-shadow:none;break-inside:avoid;border:1px solid #ddd;background:#fff!important;color:#111!important}.advice-card,.daily-item{background:#fafafa!important}.disclaimer{background:#fff!important}.results-toolbar{margin:0 0 12px}}
+
+
+/* Clinical laboratory interpretation and model-stability panels */
+.clinical-panel{background:linear-gradient(145deg,var(--panel),var(--panel2))}
+.clinical-test-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.clinical-test{padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--input);min-width:0}
+.clinical-value{font:800 27px Manrope,'Cairo',sans-serif;letter-spacing:-1px;margin:10px 0}
+.clinical-value small{font:600 11px 'DM Sans','Cairo',sans-serif;color:var(--muted);letter-spacing:0}
+.clinical-status{display:inline-flex;border-radius:8px;padding:6px 8px;font-size:9px;line-height:1.5;font-weight:700}
+.clinical-status.below_threshold{background:rgba(105,190,161,.12);color:var(--accent)}
+.clinical-status.prediabetes_range{background:rgba(223,177,104,.14);color:#dcb16c}
+.clinical-status.diabetes_range{background:rgba(219,126,126,.14);color:#df8888}
+.clinical-test>p{font-size:9px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+.guideline-link{display:inline-flex;margin-top:2px;color:var(--accent);font-size:10px;font-weight:700;text-decoration:none}
+.guideline-link:hover{text-decoration:underline}
+.stability-actions{display:flex;justify-content:flex-start;margin-top:15px}
+.stability-results{margin-top:15px;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--panel2)}
+.stability-results h4{font-size:12px;margin:0 0 12px}
+.stability-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stability-metric{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.stability-metric strong{font-size:8px;letter-spacing:.5px;color:var(--muted)}
+.stability-metric span{font:800 19px Manrope,sans-serif;color:var(--accent)}
+.stability-metric small{font-size:8px;color:var(--muted)}
+.stability-results>p{font-size:9px;line-height:1.7;color:var(--muted);margin:12px 0 0}
+@media(max-width:700px){.clinical-test-grid{grid-template-columns:1fr}.stability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.clinical-value{font-size:24px}}
+
+.profile-note{font-size:10px;line-height:1.7;color:var(--muted);margin:5px 0 0}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.profile-grid>div{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--input);min-width:0}
+.profile-grid span{font-size:9px;line-height:1.5;color:var(--muted)}
+.profile-grid strong{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.stability-panel>.secondary-button{padding:0 15px;margin-top:13px}
+@media(max-width:560px){.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

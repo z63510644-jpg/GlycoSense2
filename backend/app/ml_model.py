@@ -9,7 +9,7 @@ import pandas as pd
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, StratifiedShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -101,4 +101,43 @@ def predict_diabetes(*, age: int, glucose: float, bmi: float):
         "training_records": b["training_records"],
         "dataset_name": info["dataset_name"],
         "notes": info["notes"],
+    }
+
+
+@lru_cache(maxsize=1)
+def get_stability_report():
+    """Run 1,000 repeated stratified holdout evaluations; cache per process."""
+    x, y = _load_data()
+    splitter = StratifiedShuffleSplit(n_splits=1000, test_size=0.20, random_state=2026)
+    metric_values = {name: [] for name in ("accuracy", "precision", "recall", "f1", "roc_auc")}
+    for train_idx, test_idx in splitter.split(x, y):
+        x_train, x_test = x.iloc[train_idx], x.iloc[test_idx]
+        y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+        model = _build_model()
+        model.fit(x_train, y_train)
+        predictions = model.predict(x_test)
+        probabilities = model.predict_proba(x_test)[:, 1]
+        metric_values["accuracy"].append(float(accuracy_score(y_test, predictions)))
+        metric_values["precision"].append(float(precision_score(y_test, predictions, zero_division=0)))
+        metric_values["recall"].append(float(recall_score(y_test, predictions, zero_division=0)))
+        metric_values["f1"].append(float(f1_score(y_test, predictions, zero_division=0)))
+        metric_values["roc_auc"].append(float(roc_auc_score(y_test, probabilities)))
+
+    summary = {}
+    for name, values in metric_values.items():
+        array = np.asarray(values, dtype=float)
+        summary[name] = {
+            "mean": round(float(np.mean(array)), 4),
+            "std": round(float(np.std(array, ddof=1)), 4),
+            "min": round(float(np.min(array)), 4),
+            "max": round(float(np.max(array)), 4),
+        }
+    return {
+        "runs": 1000,
+        "training_records": int(len(x)),
+        "test_fraction": 0.20,
+        "split_method": "Repeated stratified random holdout",
+        "random_seed": 2026,
+        "metrics": summary,
+        "caveat": "These are 1,000 overlapping resamples of the same 768-row dataset, not 1,000 independent datasets or external clinical validations.",
     }
