@@ -265,3 +265,41 @@ footer{display:flex;justify-content:space-between;gap:15px;padding:22px 3px 0;co
 .profile-grid strong{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .stability-panel>.secondary-button{padding:0 15px;margin-top:13px}
 @media(max-width:560px){.profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Refined assessment score and guidance cards */
+.score-modern{position:relative;overflow:hidden;background:radial-gradient(circle at 92% 8%,rgba(131,216,194,.12),transparent 38%),linear-gradient(145deg,var(--panel),var(--panel2))}
+.score-modern-header{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.score-modern-copy{min-width:0;max-width:620px}
+.score-modern-copy h3{font:800 clamp(18px,2vw,23px) Manrope,'Cairo',sans-serif;line-height:1.4;margin:9px 0}
+.score-modern-copy .result-intro{max-width:540px}
+.score-ring{--score:0%;width:116px;height:116px;flex:0 0 116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--score),var(--line) 0);position:relative}
+.score-ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--panel)}
+.score-ring>div{position:relative;display:flex;align-items:baseline;gap:2px}
+.score-ring strong{font:800 31px Manrope,sans-serif;letter-spacing:-1.5px;color:var(--text)}
+.score-ring span{font:600 10px Manrope,sans-serif;color:var(--muted)}
+.score-ring.mid{background:conic-gradient(#dcb16c var(--score),var(--line) 0)}
+.score-ring.high,.score-ring.very{background:conic-gradient(#df8888 var(--score),var(--line) 0)}
+.score-level-row{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:10px}
+.guidance-section .section-heading{align-items:flex-start}
+.guidance-section .section-heading>div:last-child{min-width:0}
+.guidance-section .profile-note{max-width:650px;margin-top:5px}
+.guidance-section .advice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.guidance-card{grid-template-columns:34px minmax(0,1fr);align-items:start;padding:17px;background:var(--panel2);transition:transform .2s,border-color .2s}
+.guidance-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.guidance-copy{min-width:0}
+.guidance-copy .advice-label{display:block;margin:1px 0 6px;letter-spacing:.6px}
+.guidance-copy h4{font-size:13px;margin:0 0 8px}
+.guidance-copy>p{font-size:11px;line-height:1.8;color:var(--muted);margin:0}
+.guidance-example{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:10px 11px;border-radius:10px;background:rgba(131,216,194,.07);border:1px solid rgba(131,216,194,.15)}
+.guidance-example span{font-size:9px;font-weight:800;color:var(--accent)}
+.guidance-example strong{font-size:10px;font-weight:500;line-height:1.7;color:var(--muted)}
+.emergency-alert{align-items:flex-start}
+.emergency-copy{min-width:0;flex:1}
+.emergency-call{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px 14px;border-radius:10px;background:#b84f4f;color:#fff;text-decoration:none;font-size:11px;font-weight:800;transition:filter .2s,transform .2s}
+.emergency-call:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.emergency-copy>small{display:block;margin-top:9px;color:var(--muted);font-size:9px;line-height:1.7}
+[dir="rtl"] .score-modern-copy{text-align:right}
+[dir="rtl"] .guidance-example{text-align:right}
+[dir="rtl"] .emergency-call svg{transform:scaleX(-1)}
+@media(max-width:650px){.score-modern-header{align-items:flex-start}.score-ring{width:90px;height:90px;flex-basis:90px}.score-ring::before{inset:7px}.score-ring strong{font-size:25px}.guidance-section .advice-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.score-modern-header{flex-direction:column-reverse;align-items:flex-start}.score-ring{width:82px;height:82px;flex-basis:82px}}
