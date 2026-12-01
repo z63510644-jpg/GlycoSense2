@@ -1,38 +1,61 @@
 # GlycoSense2
 
-Bilingual Arabic/English educational health-indicator application with a React/Vite frontend and FastAPI backend.
+GlycoSense2 is a bilingual Arabic/English educational application for exploring diabetes-related health indicators. It includes a React/Vite frontend and a FastAPI backend. The machine-learning component compares five classifiers using the Pima Indians Diabetes Dataset.
 
-## Machine-learning comparison
+## 1. Introduction and problem definition
 
-Five scikit-learn classifiers are evaluated on the exact same stratified 80/20 train/test split (random_state=42): Logistic Regression, Random Forest, SVM, KNN, and Decision Tree. All use the same three features (Glucose, BMI, Age) and preprocessing pipeline. Median imputation and scaling are fitted on training data only, inside each pipeline, to prevent test-set leakage.
+Diabetes-related measurements can be difficult to interpret, and students need a transparent way to explore how common machine-learning classifiers behave on a public dataset. This project provides an educational demonstration that accepts a small set of inputs and shows model outputs and evaluation metrics. It is not a clinical screening or diagnostic system.
 
-The glucose feature is the dataset's 2-hour oral glucose tolerance test measurement, not fasting glucose. Zero values in Glucose and BMI are treated as missing and median-imputed.
+## 2. Dataset source
 
-**This comparison does not use 5-fold cross-validation.** All five algorithms are measured on one shared holdout set. The separate stability endpoint performs repeated random holdout evaluations for Logistic Regression only; it is not k-fold CV.
+The project uses the **Pima Indians Diabetes Dataset**, a historical dataset containing 768 records of women aged 21 or older from the Pima Indian community. The checked-in CSV is at `backend/data/diabetes.csv`.
 
-### Run the evaluation and create the report artifacts
+Dataset source/mirror: [Pima Indians Diabetes Dataset CSV](https://github.com/Kabin24/Pima-Indians-Diabetes-Dataset/blob/main/diabetes.csv).
 
-From the repository root:
+The comparison uses three input features: `Glucose`, `BMI`, and `Age`; the target is `Outcome`. The `Glucose` field represents the 2-hour oral glucose tolerance test measurement, not fasting glucose.
 
-    cd backend
-    python -m venv .venv
-    # Windows: .venv\Scripts\activate
-    # macOS/Linux: source .venv/bin/activate
-    pip install -r requirements.txt
-    python train_evaluate.py
+## 3. Data preprocessing
 
-The script prints the Accuracy, Precision, Recall, F1, and ROC-AUC table and saves:
+- Keep only the three selected features and the `Outcome` target.
+- Treat zero values in `Glucose` and `BMI` as missing values.
+- Impute missing feature values using the median.
+- Standardize features with `StandardScaler`.
+- Fit the imputer and scaler inside each scikit-learn Pipeline using training data only. The test set is not used to fit preprocessing steps, preventing data leakage.
 
-- artifacts/results.csv
-- artifacts/confusion_matrix.png (one matrix for each of the five models)
-- artifacts/roc_curves.png (all five ROC curves, with AUC)
-- artifacts/accuracy_bar.png
+## 4. Train/test split
 
-### Results table
+All five classifiers use the **same stratified 80/20 train/test split**, with `random_state=42`. The run documented below contains 614 training records and 154 test records (768 total). Stratification preserves the class proportions in both subsets.
 
-The script generates the measured values from the checked-in dataset and installed scikit-learn version. It writes the complete table to artifacts/results.csv and prints it to the terminal. No placeholder or illustrative scores are presented as measured results here.
+This is one shared holdout evaluation, **not 5-fold cross-validation**. The separate stability endpoint runs 1,000 repeated stratified random holdouts for Logistic Regression only; those overlapping resamples are not k-fold CV or independent external validation.
 
-Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 614 training records and 154 holdout test records from the 768-row dataset.
+## 5. Model building and training
+
+Five scikit-learn Pipelines are built and fitted on the same training subset:
+
+1. Logistic Regression
+2. Random Forest (300 trees)
+3. Support Vector Machine (RBF kernel)
+4. K-Nearest Neighbors (7 neighbors)
+5. Decision Tree (maximum depth 5)
+
+Each pipeline applies median imputation and feature scaling before its classifier. The shared split, selected features, preprocessing approach, and evaluation code make the comparison consistent across algorithms.
+
+## 6. Model evaluation
+
+The held-out test subset is used to calculate:
+
+- **Accuracy:** proportion of all test predictions that are correct.
+- **Precision:** proportion of predicted positive cases that are positive in the test labels.
+- **Recall:** proportion of actual positive cases correctly identified.
+- **F1-score:** harmonic mean of precision and recall.
+- **Confusion matrix:** counts of true negatives, false positives, false negatives, and true positives for each classifier.
+- **ROC curve and ROC-AUC:** true-positive rate against false-positive rate across thresholds, with area under the curve summarizing ranking performance.
+
+The generated confusion-matrix figure contains one matrix per classifier. The ROC figure overlays all five curves and labels their AUC values. These are single-split dataset metrics, not estimates of clinical performance.
+
+## 7. Results and comparison of the five algorithms
+
+Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 614 training records and 154 holdout test records.
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
@@ -40,51 +63,70 @@ Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 6
 | Random Forest | 0.7338 | 0.6066 | 0.6852 | 0.6435 | 0.8089 |
 | SVM | 0.7403 | 0.6029 | 0.7593 | 0.6721 | 0.8071 |
 | KNN | 0.7468 | 0.6596 | 0.5741 | 0.6139 | 0.7784 |
-| Decision Tree | 0.7208 | 0.5663 | 0.8704 | 0.6861 | 0.8013 |
+| Decision Tree | 0.7208 | 0.5663 | 0.8704 | **0.6861** | 0.8013 |
 
-These are single-split dataset metrics, not cross-validation estimates or clinical performance claims. The generated CSV and three PNG charts are also uploaded as the **glycosense-model-evaluation** artifact in [the successful GitHub Actions run](https://github.com/z63510644-jpg/GlycoSense2/actions/runs/46748603839).
+**Best result depends on the metric:** Decision Tree has the highest F1 (0.6861) and recall (0.8704); KNN has the highest accuracy (0.7468) and precision (0.6596); Random Forest has the highest ROC-AUC (0.8089). If F1 is selected as the single comparison criterion, Decision Tree is the strongest model on this split. No algorithm is best on every metric.
+
+The API currently keeps **Logistic Regression as its primary model** for continuity with the application's existing prediction flow; this is not a claim that it wins the comparison. Its holdout metrics are shown alongside all five models.
+
+### Evaluation output files
+
+The checked-in reference copies are in the repository-root `artifacts/` directory:
+
+- [results.csv](artifacts/results.csv)
+- [confusion_matrix.png](artifacts/confusion_matrix.png)
+- [roc_curves.png](artifacts/roc_curves.png)
+- [accuracy_bar.png](artifacts/accuracy_bar.png)
+
+When the script is run as documented below from inside `backend/`, its default relative output directory is **`backend/artifacts/`**. The CI workflow uses that same location and uploads it as the `glycosense-model-evaluation` workflow artifact. The root-level `artifacts/` files are committed reference copies; they are not the script's default output directory when its working directory is `backend/`.
 
 ## API endpoints
 
-- GET /api/health — service health.
-- POST /api/assess — illustrative rules-based score.
-- GET /api/ml/metrics — primary Logistic Regression metrics and all five model comparisons, including confusion matrices and ROC curve coordinates.
-- GET /api/ml/stability — cached repeated-holdout stability summary for Logistic Regression.
-- POST /api/ml/predict — educational class output for age, 2-hour glucose, and BMI.
+- `GET /api/health` — service health.
+- `POST /api/assess` — illustrative rules-based score.
+- `GET /api/ml/metrics` — Logistic Regression metrics and all five model comparisons, including confusion matrices and ROC curve coordinates.
+- `GET /api/ml/stability` — cached repeated-holdout stability summary for Logistic Regression.
+- `POST /api/ml/predict` — educational class output for age, 2-hour glucose, and BMI.
 
 ## Run locally
 
 Backend:
 
-    cd backend
-    python -m venv .venv
-    pip install -r requirements.txt
-    uvicorn app.main:app --reload --port 8000
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\\Scripts\\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+pytest -q
+python train_evaluate.py
+```
+
+The evaluation command writes `backend/artifacts/results.csv` and the three PNG charts when run from the `backend/` directory. You can override the destination with `python train_evaluate.py --output-dir ../artifacts`.
 
 Frontend in a second terminal:
 
-    cd frontend
-    npm install
-    npm run dev
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
 Open http://localhost:5173. Vite proxies /api requests to http://127.0.0.1:8000.
 
 ## Docker
 
-Run docker compose up --build from the repository root. The compose file uses backend/ as the build context. The Dockerfile copies both app/ and data/ and listens on port 8000, matching the compose port mapping.
+From the repository root, build the backend image:
 
-## Tests
+```bash
+docker build -t glycosense-api ./backend
+docker run --rm -p 8000:8000 glycosense-api
+```
 
-    cd backend
-    pip install -r requirements.txt
-    pytest -q
+In another terminal, check `http://localhost:8000/api/health` and `http://localhost:8000/api/ml/metrics`. The metrics endpoint fits and evaluates the models on its first request and may take longer than the health endpoint.
 
-## Dataset and limitations
+To start the full frontend and backend development stack, run `docker compose up --build` from the repository root. The compose file uses `backend/` as the API build context and maps API port 8000.
 
-The dataset contains 768 records from women aged 21 or older from the Pima Indian community. It is a limited historical dataset and is not representative of all people or populations. The classifier output is not an individual's clinical probability or diagnosis. This project is for coursework and educational demonstration only.
+## Dataset limitations and responsible use
 
-Dataset mirror: https://github.com/Kabin24/Pima-Indians-Diabetes-Dataset/blob/main/diabetes.csv
-
-## Medical and privacy notice
-
-Both the rules-based score and ML output are educational demonstrations only. Neither is clinically validated, a diagnosis, a clinical risk probability, or a substitute for professional medical advice. The API is stateless and does not persist submitted patient data.
+The dataset is limited to women aged 21 or older from one community and is not representative of all people or populations. Results may not generalize beyond this dataset. The classifier output is not an individual's clinical probability or diagnosis. Both the rules-based score and ML output are educational demonstrations only, not clinically validated, and not a substitute for professional medical advice. The API is stateless and does not persist submitted patient data.
