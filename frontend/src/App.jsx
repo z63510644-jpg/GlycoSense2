@@ -1,205 +1,57 @@
-import React, { useMemo, useState } from "react";
-import {
-  Activity, ArrowRight, Check, Cigarette, ClipboardList, FlaskConical,
-  Globe2, HeartPulse, Moon, RotateCcw, Sun, Sparkles, Stethoscope,
-  Users, X
-} from "lucide-react";
-
-const DEMO = {
-  age: "42", fasting_glucose: "112", bmi: "27.4", systolic_bp: "132",
-  family_history: true, smoking: false, physical_activity: "yes"
-};
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
-
-const copy = {
-  en: {
-    eyebrow:"HEALTH INDICATORS • EDUCATIONAL EXPERIENCE",
-    title:"A clearer picture\nstarts with the details.",
-    subtitle:"Explore selected health indicators through a simple, guided assessment.",
-    patient:"Patient information", optional:"Complete the fields to explore the educational assessment.",
-    demo:"Load demo data", demoHint:"Uses a fictional example. No real patient information.",
-    clear:"Clear all", age:"Age", glucose:"Fasting blood glucose", bmi:"BMI",
-    bp:"Systolic blood pressure", family:"Family history of diabetes",
-    smoking:"Does the patient currently smoke?", activity:"Does the patient exercise regularly?",
-    yes:"Yes", no:"No", years:"years", analyze:"Analyze indicators",
-    analyzing:"Reviewing indicators…", results:"Your overview", score:"Illustrative score",
-    lower:"Lower indicator range", middle:"Intermediate indicator range", higher:"Higher indicator range",
-    factors:"Factors included", none:"No contributing factors were triggered by these example rules.",
-    back:"Edit information", disclaimer:"Educational demonstration only. This is not a diagnosis, medical risk probability, or substitute for a qualified healthcare professional.",
-    language:"العربية", ready:"Ready when you are", empty:"Your form is ready",
-    emptyText:"No patient information is pre-filled. Enter values yourself or choose demo data.",
-    apiError:"The analysis service could not be reached. Check the API URL and try again.",
-    glucoseFactor:"Fasting glucose", bmiFactor:"BMI", blood_pressureFactor:"Systolic blood pressure",
-    family_historyFactor:"Family history", smokingFactor:"Smoking", physical_activityFactor:"Physical activity",
-    ageFactor:"Age", note:"This score comes from a simple illustrative ruleset. It is not clinically validated."
-  },
-  ar: {
-    eyebrow:"مؤشرات صحية • تجربة تعليمية",
-    title:"فهم أوضح يبدأ\nمن التفاصيل.",
-    subtitle:"استكشف مجموعة من المؤشرات الصحية من خلال تقييم بسيط ومنظم.",
-    patient:"بيانات المريض", optional:"أكمل الحقول لاستكشاف التقييم التعليمي.",
-    demo:"تحميل بيانات تجريبية", demoHint:"بيانات افتراضية بالكامل وليست لشخص حقيقي.",
-    clear:"مسح الكل", age:"العمر", glucose:"سكر الدم الصائم", bmi:"مؤشر كتلة الجسم",
-    bp:"ضغط الدم الانقباضي", family:"هل يوجد تاريخ عائلي للسكري؟",
-    smoking:"هل المريض مدخن حاليًا؟", activity:"هل يمارس المريض الرياضة بانتظام؟",
-    yes:"نعم", no:"لا", years:"سنة", analyze:"تحليل المؤشرات",
-    analyzing:"جارٍ مراجعة المؤشرات…", results:"ملخص التقييم", score:"درجة توضيحية",
-    lower:"نطاق مؤشرات أقل", middle:"نطاق مؤشرات متوسط", higher:"نطاق مؤشرات أعلى",
-    factors:"العوامل المُدرجة", none:"لم تُفعّل قواعد المثال أي عوامل إضافية.",
-    back:"تعديل البيانات", disclaimer:"تجربة تعليمية فقط. ليست تشخيصًا أو احتمالًا طبيًا للإصابة ولا بديلًا عن استشارة مختص مؤهل.",
-    language:"English", ready:"جاهز عندما تكون مستعدًا", empty:"النموذج جاهز",
-    emptyText:"لا توجد بيانات مريض مُدخلة مسبقًا. أدخل البيانات بنفسك أو اختر بيانات تجريبية.",
-    apiError:"تعذر الاتصال بخدمة التحليل. راجع رابط API وحاول مرة أخرى.",
-    glucoseFactor:"سكر الدم الصائم", bmiFactor:"مؤشر كتلة الجسم", blood_pressureFactor:"ضغط الدم الانقباضي",
-    family_historyFactor:"التاريخ العائلي", smokingFactor:"التدخين", physical_activityFactor:"النشاط البدني",
-    ageFactor:"العمر", note:"هذه الدرجة ناتجة عن قواعد توضيحية مبسطة وغير معتمدة سريريًا."
-  }
-};
-
-function Choice({ value, onChange, t }) {
-  return <div className="choice-group" role="group">
-    {[["yes", true], ["no", false]].map(([label, v]) =>
-      <button type="button" key={label} className={`choice ${value === v ? "selected" : ""}`}
-        aria-pressed={value === v} onClick={() => onChange(v)}>
-        <span className="choice-dot">{value === v && <Check size={14} />}</span>{t[label]}
-      </button>
-    )}
-  </div>;
-}
-
-function Field({ label, children, icon: Icon }) {
-  return <label className="field"><span className="field-label">{Icon && <Icon size={15} />} {label}</span>{children}</label>;
-}
-
-const EMPTY_FORM = {
-  age: "", fasting_glucose: "", bmi: "", systolic_bp: "",
-  family_history: null, smoking: null, physical_activity: null
-};
-
-export default function App() {
-  const [lang, setLang] = useState("en");
-  const [dark, setDark] = useState(true);
-  const [form, setForm] = useState({ ...EMPTY_FORM });
-  const [result, setResult] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const t = copy[lang];
-  const rtl = lang === "ar";
-  const update = (key, value) => setForm(old => ({ ...old, [key]: value }));
-  const clear = () => { setForm({ ...EMPTY_FORM }); setResult(null); setError(""); };
-  const loadDemo = () => { setForm({ ...DEMO }); setResult(null); setError(""); };
-  const complete = useMemo(() => Object.values(form).every(v => v !== "" && v !== null), [form]);
-
-  async function analyze(e) {
-    e.preventDefault();
-    if (!complete || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/assess`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          age: Number(form.age),
-          fasting_glucose: Number(form.fasting_glucose),
-          bmi: Number(form.bmi),
-          systolic_bp: Number(form.systolic_bp)
-        })
-      });
-      if (!response.ok) throw new Error(`API request failed (${response.status})`);
-      setResult(await response.json());
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      setError(t.apiError);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const factorNames = result?.factors?.map(f => t[`${f}Factor`] || f) || [];
-
-  return <div className={`app ${dark ? "dark" : "light"}`} dir={rtl ? "rtl" : "ltr"}>
-    <header className="topbar">
-      <a className="brand" href="#" onClick={e => { e.preventDefault(); clear(); }}>
-        <span className="brand-mark"><HeartPulse size={19} /></span>
-        <span>Glyco<span className="brand-accent">Sense</span><small>HEALTH INTELLIGENCE</small></span>
-      </a>
-      <div className="top-actions">
-        <button className="icon-button" type="button" onClick={() => setDark(v => !v)} aria-label="Toggle theme">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
-        <button className="language-button" type="button" onClick={() => setLang(v => v === "en" ? "ar" : "en")}><Globe2 size={16} />{t.language}</button>
-      </div>
-    </header>
-
-    <main className="main-shell">
-      <section className="intro">
-        <div className="eyebrow"><span className="pulse-dot" />{t.eyebrow}</div>
-        <h1>{t.title.split("\n").map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{line}</React.Fragment>)}</h1>
-        <p>{t.subtitle}</p>
-        <div className="trust-line"><span><Sparkles size={14} />{t.ready}</span><span className="separator" /><span>PRIVATE SESSION</span></div>
-      </section>
-
-      <section className="workspace">
-        <div className="form-panel">
-          <div className="panel-heading">
-            <div><div className="section-kicker">01 / INPUT</div><h2>{t.patient}</h2><p>{t.optional}</p></div>
-            <div className="heading-icon"><ClipboardList size={21} /></div>
-          </div>
-
-          <div className="demo-strip">
-            <div className="demo-icon"><FlaskConical size={18} /></div>
-            <div className="demo-copy"><strong>{t.demo}</strong><span>{t.demoHint}</span></div>
-            <button className="demo-button" type="button" onClick={loadDemo}><Sparkles size={15} /><span>{rtl ? "تجربة" : "Try"}</span></button>
-          </div>
-
-          <form onSubmit={analyze}>
-            <div className="form-section-title"><span>01</span><b>{rtl ? "البيانات الأساسية" : "Core measurements"}</b><i /></div>
-            <div className="field-grid">
-              <Field label={t.age} icon={Users}><div className="input-wrap"><input type="number" min="18" max="110" placeholder="—" value={form.age} onChange={e => update("age", e.target.value)} required /><span>{t.years}</span></div></Field>
-              <Field label={t.glucose} icon={Activity}><div className="input-wrap"><input type="number" min="40" max="500" step="0.1" placeholder="—" value={form.fasting_glucose} onChange={e => update("fasting_glucose", e.target.value)} required /><span>mg/dL</span></div></Field>
-              <Field label={t.bmi} icon={HeartPulse}><div className="input-wrap"><input type="number" min="10" max="80" step="0.1" placeholder="—" value={form.bmi} onChange={e => update("bmi", e.target.value)} required /><span>kg/m²</span></div></Field>
-              <Field label={t.bp} icon={Activity}><div className="input-wrap"><input type="number" min="60" max="260" placeholder="—" value={form.systolic_bp} onChange={e => update("systolic_bp", e.target.value)} required /><span>mmHg</span></div></Field>
-            </div>
-
-            <div className="form-section-title second"><span>02</span><b>{rtl ? "العادات والتاريخ الصحي" : "Lifestyle & history"}</b><i /></div>
-            <div className="question-list">
-              <div className="question-row"><div className="question-icon"><Users size={18} /></div><div className="question-text"><strong>{t.family}</strong><small>{rtl ? "معلومات سياقية فقط" : "Contextual information"}</small></div><Choice value={form.family_history} onChange={v => update("family_history", v)} t={t} /></div>
-              <div className="question-row"><div className="question-icon"><Cigarette size={18} /></div><div className="question-text"><strong>{t.smoking}</strong><small>{rtl ? "اختر إجابة واحدة" : "Choose one answer"}</small></div><Choice value={form.smoking} onChange={v => update("smoking", v)} t={t} /></div>
-              <div className="question-row"><div className="question-icon"><Activity size={18} /></div><div className="question-text"><strong>{t.activity}</strong><small>{rtl ? "اختر إجابة واحدة" : "Choose one answer"}</small></div><Choice value={form.physical_activity === "yes" ? true : form.physical_activity === "no" ? false : null} onChange={v => update("physical_activity", v ? "yes" : "no")} t={t} /></div>
-            </div>
-
-            {error && <div className="error-message"><X size={16} />{error}</div>}
-            <div className="form-actions">
-              <button className="primary-button" type="submit" disabled={!complete || busy}>
-                {busy ? <><span className="spinner" />{t.analyzing}</> : <>{t.analyze}<ArrowRight size={17} /></>}
-              </button>
-              <button className="clear-button" type="button" onClick={clear}><RotateCcw size={15} />{t.clear}</button>
-            </div>
-          </form>
-        </div>
-
-        <aside className="insight-panel">
-          {result ? <div className="result-content animate-in">
-            <div className="section-kicker">02 / OVERVIEW</div><h2>{t.results}</h2>
-            <div className="score-card">
-              <span className="score-label">{t.score}</span>
-              <div className="score-number">{result.score}<small>/100</small></div>
-              <div className={`band-pill ${result.band}`}>{t[result.band]}</div>
-              <p>{t.note}</p>
-            </div>
-            <h3>{t.factors}</h3>
-            {factorNames.length ? <div className="factor-list">{factorNames.map((f, i) => <div className="factor-item" key={i}><span className="factor-check"><Check size={13} /></span>{f}</div>)}</div> : <p className="empty-factors">{t.none}</p>}
-            <button className="secondary-button" type="button" onClick={() => setResult(null)}>{t.back}<ArrowRight size={16} /></button>
-          </div> : <div className="empty-state">
-            <div className="empty-illustration"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="empty-core"><Stethoscope size={31} /></div><span className="float-dot dot-a" /><span className="float-dot dot-b" /><span className="float-dot dot-c" /></div>
-            <div className="section-kicker">GLYCOSENSE / READY</div><h2>{t.empty}</h2><p>{t.emptyText}</p>
-            <div className="empty-meta"><span className="live-dot" />{rtl ? "في انتظار إدخال البيانات" : "Awaiting your input"}</div>
-          </div>}
-          <div className="disclaimer"><span>i</span><p>{t.disclaimer}</p></div>
-        </aside>
-      </section>
-      <footer><span>© 2026 GlycoSense</span><span>EDUCATIONAL DEMONSTRATION · NOT A MEDICAL DEVICE</span></footer>
-    </main>
-  </div>;
+import React,{useMemo,useState} from "react";
+import {Activity,ArrowRight,Check,Cigarette,ClipboardList,FlaskConical,Globe2,HeartPulse,Moon,RotateCcw,Sun,Sparkles,Stethoscope,Users,X,ArrowLeft,FileText,Printer,CalendarCheck,ShieldCheck,Lightbulb,ChartNoAxesCombined} from "lucide-react";
+const DEMO={age:"42",fasting_glucose:"112",bmi:"27.4",systolic_bp:"132",family_history:true,smoking:false,physical_activity:"yes"};
+const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\/$/,"");
+const EMPTY={age:"",fasting_glucose:"",bmi:"",systolic_bp:"",family_history:null,smoking:null,physical_activity:null};
+const C={
+en:{eyebrow:"HEALTH INDICATORS • EDUCATIONAL EXPERIENCE",title:"A clearer picture\nstarts with the details.",subtitle:"Explore selected health indicators through a simple, guided assessment.",patient:"Patient information",optional:"Complete the fields to explore the educational assessment.",demo:"Load demo data",demoHint:"Uses a fictional example. No real patient information.",clear:"Clear all",age:"Age",glucose:"Fasting blood glucose",bmi:"BMI",bp:"Systolic blood pressure",family:"Family history of diabetes",smoking:"Does the patient currently smoke?",activity:"Does the patient exercise regularly?",yes:"Yes",no:"No",years:"years",analyze:"Analyze indicators",analyzing:"Reviewing indicators…",results:"Assessment results",score:"Illustrative score",lower:"Lower indicator range",middle:"Intermediate indicator range",higher:"Higher indicator range",very:"Very high indicator range",factors:"Contributing factors",none:"No contributing factors were triggered by these example rules.",back:"Back to dashboard",edit:"Edit information",disclaimer:"Educational demonstration only. Not a diagnosis, medical risk probability, or substitute for a qualified healthcare professional.",language:"العربية",ready:"Ready when you are",empty:"Your form is ready",emptyText:"No patient information is pre-filled. Enter values yourself or choose demo data.",apiError:"The analysis service could not be reached. Check the API URL and try again.",note:"This score comes from a simple illustrative ruleset. It is not clinically validated.",guidance:"Personalized health guidance",guidanceIntro:"Practical educational suggestions based on this demonstration score. Review individual measurements with a healthcare professional.",why:"Why this matters",example:"Practical example",plan:"A sample daily plan",morning:"Morning",midday:"Midday",afternoon:"Afternoon",evening:"Evening",medical:"When to seek medical advice",urgent:"Emergency help",urgentText:"For chest pain, severe breathing difficulty, fainting, or another medical emergency, call Egypt ambulance at 123.",medicalText:"Arrange a healthcare professional review, especially if any measured value is outside the reference range provided by your clinician. The app score alone does not determine urgency.",report:"Print / save report",chart:"Your entered measurements",tipLow:"Keep supporting healthy routines",tipMid:"Small, steady changes may help",tipHigh:"Arrange a timely clinical review",tipVery:"Prioritize a prompt clinical review",glucoseFactor:"Fasting glucose",bmiFactor:"BMI",blood_pressureFactor:"Systolic blood pressure",family_historyFactor:"Family history",smokingFactor:"Smoking",physical_activityFactor:"Physical activity",ageFactor:"Age",
+low:[["Keep moving regularly","Choose enjoyable activity such as walking, cycling, or swimming on most days.","Example: take a comfortable walk after a meal when suitable for you."],["Build balanced meals","Include vegetables, protein, and high-fibre foods across meals.","Example: add salad and beans or lentils to lunch."],["Choose unsweetened drinks","Make water your usual drink and keep sugary drinks occasional.","Example: replace a sweetened soda with water."],["Keep routine check-ups","Continue checks at intervals recommended by your clinician.","Example: save lab results with their dates for comparison."]],
+mid:[["Reduce added sugars","Check labels and choose drinks and snacks with less added sugar.","Example: choose plain water instead of a sweetened drink."],["Add fibre-rich foods","Include vegetables, beans, fruit, and whole grains as suitable.","Example: add vegetables or lentils to one meal."],["Build activity gradually","Choose movement that fits your ability and health circumstances.","Example: begin with a comfortable 10-minute walk and build gradually."],["Review your measurements","Discuss repeated glucose and blood-pressure readings with a clinician.","Example: bring a dated record of home readings to your appointment."]],
+high:[["Book a healthcare review","Ask a qualified professional to review each measurement separately.","Example: take glucose and blood-pressure readings to an appointment."],["Ask about further tests","A clinician can decide whether tests such as HbA1c are suitable.","Example: ask whether HbA1c would help clarify this glucose result."],["Avoid self-prescribing","Do not start, stop, or change medicines based on this app score.","Example: discuss medication questions with your prescriber first."],["Agree on a realistic plan","A clinician or dietitian can tailor nutrition and activity advice.","Example: ask for two manageable changes before follow-up."]],
+veryAdvice:[["Prioritize prompt clinical review","Contact a healthcare professional promptly to review the actual measurements.","Example: call your clinic today and explain the readings."],["Do not rely on the app score","This is an educational calculation, not diagnosis or emergency triage.","Example: show original lab reports and dates to the clinician."],["Avoid unsupervised treatment","Do not take medicines or supplements to lower a number without medical advice.","Example: call your prescriber before changing treatment."],["Know emergency warning signs","Seek emergency help for chest pain, severe breathing difficulty, fainting, or sudden severe symptoms.","Example: in Egypt call ambulance 123 if an emergency occurs."]]},
+ar:{eyebrow:"مؤشرات صحية • تجربة تعليمية",title:"فهم أوضح يبدأ\nمن التفاصيل.",subtitle:"استكشف مجموعة من المؤشرات الصحية من خلال تقييم بسيط ومنظم.",patient:"بيانات المريض",optional:"أكمل الحقول لاستكشاف التقييم التعليمي.",demo:"تحميل بيانات تجريبية",demoHint:"بيانات افتراضية بالكامل وليست لشخص حقيقي.",clear:"مسح الكل",age:"العمر",glucose:"سكر الدم الصائم",bmi:"مؤشر كتلة الجسم",bp:"ضغط الدم الانقباضي",family:"هل يوجد تاريخ عائلي للسكري؟",smoking:"هل المريض مدخن حاليًا؟",activity:"هل يمارس المريض الرياضة بانتظام؟",yes:"نعم",no:"لا",years:"سنة",analyze:"تحليل المؤشرات",analyzing:"جارٍ مراجعة المؤشرات…",results:"نتائج التقييم",score:"درجة توضيحية",lower:"نطاق مؤشرات أقل",middle:"نطاق مؤشرات متوسط",higher:"نطاق مؤشرات أعلى",very:"نطاق مؤشرات أعلى جدًا",factors:"العوامل المساهمة",none:"لم تُفعّل قواعد المثال أي عوامل إضافية.",back:"العودة إلى لوحة التحكم",edit:"تعديل البيانات",disclaimer:"تجربة تعليمية فقط. ليست تشخيصًا أو احتمالًا طبيًا للإصابة ولا بديلًا عن استشارة مختص مؤهل.",language:"English",ready:"جاهز عندما تكون مستعدًا",empty:"النموذج جاهز",emptyText:"لا توجد بيانات مريض مُدخلة مسبقًا. أدخل البيانات بنفسك أو اختر بيانات تجريبية.",apiError:"تعذر الاتصال بخدمة التحليل. راجع رابط API وحاول مرة أخرى.",note:"هذه الدرجة ناتجة عن قواعد توضيحية مبسطة وغير معتمدة سريريًا.",guidance:"إرشادات صحية مخصصة",guidanceIntro:"اقتراحات تعليمية عملية بناءً على الدرجة التوضيحية. راجع كل قياس على حدة مع مختص صحي.",why:"لماذا هذه النصيحة؟",example:"مثال عملي",plan:"مثال لخطة يومية",morning:"الصباح",midday:"منتصف اليوم",afternoon:"العصر",evening:"المساء",medical:"متى تطلب المشورة الطبية؟",urgent:"المساعدة في الطوارئ",urgentText:"عند ألم الصدر أو صعوبة التنفس الشديدة أو الإغماء أو أي طارئ طبي، اتصل بالإسعاف في مصر على 123.",medicalText:"رتّب مراجعة مع مختص صحي، خاصة إذا كانت أي قراءة خارج النطاق المرجعي الذي حدده طبيبك. درجة التطبيق وحدها لا تحدد مدى الاستعجال.",report:"طباعة / حفظ التقرير",chart:"القياسات التي أدخلتها",tipLow:"حافظ على العادات الصحية",tipMid:"تغييرات بسيطة ومتدرجة قد تساعد",tipHigh:"رتّب مراجعة طبية في وقت مناسب",tipVery:"اجعل المراجعة الطبية أولوية سريعة",glucoseFactor:"سكر الدم الصائم",bmiFactor:"مؤشر كتلة الجسم",blood_pressureFactor:"ضغط الدم الانقباضي",family_historyFactor:"التاريخ العائلي",smokingFactor:"التدخين",physical_activityFactor:"النشاط البدني",ageFactor:"العمر",
+low:[["حافظ على الحركة المنتظمة","اختر نشاطًا تستمتع به مثل المشي أو ركوب الدراجة أو السباحة في معظم الأيام.","مثال: امشِ مشيًا مريحًا بعد إحدى الوجبات إذا كان ذلك مناسبًا لك."],["اجعل وجباتك متوازنة","أضف الخضراوات ومصدرًا للبروتين وأطعمة غنية بالألياف إلى وجباتك.","مثال: أضف طبق سلطة وبعض البقول مثل الفول أو العدس إلى الغداء."],["اختر مشروبات دون سكر مضاف","اجعل الماء مشروبك المعتاد وقلل المشروبات المحلاة.","مثال: استبدل المشروب الغازي المحلى بالماء."],["استمر في المتابعة الدورية","تابع الفحوصات في المواعيد التي يوصي بها المختص.","مثال: احتفظ بنتائج التحاليل وتواريخها للمقارنة لاحقًا."]],
+mid:[["قلل السكريات المضافة","راجع الملصقات الغذائية واختر مشروبات ووجبات أقل في السكر المضاف.","مثال: اختر الماء بدلًا من مشروب محلى."],["أضف أطعمة غنية بالألياف","تناول الخضراوات والبقول والفاكهة والحبوب الكاملة بما يناسبك.","مثال: أضف الخضراوات أو العدس إلى إحدى الوجبات."],["زد نشاطك تدريجيًا","اختر حركة تناسب قدرتك وظروفك الصحية.","مثال: ابدأ بمشي مريح لمدة 10 دقائق وزد المدة تدريجيًا."],["راجع قياساتك","ناقش قراءات السكر والضغط المتكررة مع مختص صحي.","مثال: أحضر سجلًا مؤرخًا للقياسات المنزلية في موعدك."]],
+high:[["احجز موعدًا لمراجعة صحية","اطلب من مختص مؤهل مراجعة كل قياس بشكل منفصل.","مثال: اصطحب نتائج السكر وقياسات ضغط الدم إلى الموعد."],["اسأل عن الحاجة لفحوصات إضافية","يحدد المختص ما إذا كانت فحوصات مثل HbA1c مناسبة.","مثال: اسأل الطبيب هل يساعد تحليل السكر التراكمي في توضيح النتيجة."],["لا تصف علاجًا لنفسك","لا تبدأ دواءً أو توقفه أو تغيره بناءً على درجة التطبيق.","مثال: ناقش أي تغيير في الدواء مع الطبيب أولًا."],["اتفق على خطة واقعية","يمكن للطبيب أو أخصائي التغذية مساعدتك في خطة تناسب احتياجاتك.","مثال: اطلب تحديد خطوتين بسيطتين حتى موعد المتابعة."]],
+veryAdvice:[["اجعل المراجعة الطبية أولوية سريعة","تواصل مع مختص صحي سريعًا لمراجعة القياسات الفعلية.","مثال: اتصل بالعيادة اليوم واشرح القراءات الظاهرة في التقرير."],["لا تعتمد على درجة التطبيق وحدها","الدرجة حساب تعليمي وليست تشخيصًا أو أداة لتحديد الطوارئ.","مثال: اعرض تقرير التحليل الأصلي وتواريخ القياسات على المختص."],["تجنب العلاج دون إشراف","لا تتناول أدوية أو مكملات لخفض أي رقم دون استشارة طبية.","مثال: اتصل بالطبيب قبل إجراء أي تغيير علاجي."],["تعرف على علامات الطوارئ","اطلب المساعدة عند ألم الصدر أو صعوبة التنفس الشديدة أو الإغماء أو أعراض مفاجئة شديدة.","مثال: في مصر اتصل بالإسعاف 123 عند حدوث طارئ."]]}}
+function Choice({value,onChange,t}){return <div className="choice-group" role="group">{[["yes",true],["no",false]].map(([k,v])=><button type="button" key={k} className={"choice "+(value===v?"selected":"")} aria-pressed={value===v} onClick={()=>onChange(v)}><span className="choice-dot">{value===v&&<Check size={14}/>}</span>{t[k]}</button>)}</div>}
+function Field({label,children,icon:Icon}){return <label className="field"><span className="field-label">{Icon&&<Icon size={15}/>} {label}</span>{children}</label>}
+export default function App(){
+ const [lang,setLang]=useState("en"),[dark,setDark]=useState(true),[form,setForm]=useState({...EMPTY}),[result,setResult]=useState(null),[page,setPage]=useState("dashboard"),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const t=C[lang],rtl=lang==="ar",update=(k,v)=>setForm(o=>({...o,[k]:v})),complete=useMemo(()=>Object.values(form).every(v=>v!==""&&v!==null),[form]);
+ const clear=()=>{setForm({...EMPTY});setResult(null);setError("");setPage("dashboard")};
+ async function analyze(e){e.preventDefault();if(!complete||busy)return;setBusy(true);setError("");try{const r=await fetch(API+"/api/assess",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,age:Number(form.age),fasting_glucose:Number(form.fasting_glucose),bmi:Number(form.bmi),systolic_bp:Number(form.systolic_bp)})});if(!r.ok)throw Error();setResult(await r.json());setPage("results");window.scrollTo({top:0,behavior:"smooth"})}catch{setError(t.apiError)}finally{setBusy(false)}}
+ const tier=!result?"":result.score>=75?"very":result.band==="higher"?"high":result.band==="middle"?"mid":"low",band=tier==="very"?t.very:tier==="high"?t.higher:tier==="mid"?t.middle:t.lower;
+ const advice=t[tier==="very"?"veryAdvice":tier],factors=result?.factors?.map(x=>t[x+"Factor"]||x)||[];
+ const measures=result?[{label:t.glucose,value:form.fasting_glucose+" mg/dL",pct:Math.min(Number(form.fasting_glucose)/200*100,100)},{label:t.bmi,value:form.bmi,pct:Math.min(Number(form.bmi)/50*100,100)},{label:t.bp,value:form.systolic_bp+" mmHg",pct:Math.min(Number(form.systolic_bp)/200*100,100)},{label:t.age,value:form.age,pct:Math.min(Number(form.age),100)}]:[];
+ const daily=tier==="low"?[["morning","Choose a balanced breakfast"],["midday","Add vegetables and protein"],["afternoon","Enjoy suitable movement"],["evening","Choose water and a regular bedtime"]]:tier==="mid"?[["morning","Choose an unsweetened drink"],["midday","Include a fibre-rich food"],["afternoon","Try comfortable gradual activity"],["evening","Record measurements as advised"]]:[["morning","Review your readings and questions"],["midday","Contact a healthcare professional"],["afternoon","Follow professional advice"],["evening","Keep reports and medicines information ready"]];
+ const dailyAr=tier==="low"?["اختر إفطارًا متوازنًا","أضف الخضراوات والبروتين","مارس حركة مناسبة","اختر الماء وموعد نوم منتظم"]:tier==="mid"?["اختر مشروبًا دون سكر مضاف","أضف طعامًا غنيًا بالألياف","جرّب نشاطًا تدريجيًا مناسبًا","سجل القياسات حسب الإرشادات"]:["راجع قياساتك وأسئلتك","تواصل مع مختص صحي","اتبع الإرشادات الطبية","جهز التقارير ومعلومات الأدوية"];
+ return <div className={"app "+(dark?"dark":"light")} dir={rtl?"rtl":"ltr"}>
+ <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setPage("dashboard")}}><span className="brand-mark"><HeartPulse size={19}/></span><span>Glyco<span className="brand-accent">Sense</span><small>HEALTH INTELLIGENCE</small></span></a><div className="top-actions"><button className="icon-button" onClick={()=>setDark(v=>!v)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><button className="language-button" onClick={()=>setLang(v=>v==="en"?"ar":"en")}><Globe2 size={16}/>{t.language}</button></div></header>
+ <main className="main-shell">{page==="dashboard"?<>
+ <section className="intro"><div className="eyebrow"><span className="pulse-dot"/>{t.eyebrow}</div><h1>{t.title.split("\n").map((x,i)=><React.Fragment key={i}>{i>0&&<br/>}{x}</React.Fragment>)}</h1><p>{t.subtitle}</p><div className="trust-line"><span><Sparkles size={14}/>{t.ready}</span><span className="separator"/><span>PRIVATE SESSION</span></div></section>
+ <section className="workspace"><div className="form-panel"><div className="panel-heading"><div><div className="section-kicker">01 / INPUT</div><h2>{t.patient}</h2><p>{t.optional}</p></div><div className="heading-icon"><ClipboardList size={21}/></div></div>
+ <div className="demo-strip"><div className="demo-icon"><FlaskConical size={18}/></div><div className="demo-copy"><strong>{t.demo}</strong><span>{t.demoHint}</span></div><button className="demo-button" onClick={()=>{setForm({...DEMO});setResult(null);setError("")}}><Sparkles size={15}/>{rtl?"تجربة":"Try"}</button></div>
+ <form onSubmit={analyze}><div className="form-section-title"><span>01</span><b>{rtl?"البيانات الأساسية":"Core measurements"}</b><i/></div><div className="field-grid">
+ <Field label={t.age} icon={Users}><div className="input-wrap"><input type="number" min="18" max="110" value={form.age} placeholder="—" onChange={e=>update("age",e.target.value)} required/><span>{t.years}</span></div></Field>
+ <Field label={t.glucose} icon={Activity}><div className="input-wrap"><input type="number" min="40" max="500" step=".1" value={form.fasting_glucose} placeholder="—" onChange={e=>update("fasting_glucose",e.target.value)} required/><span>mg/dL</span></div></Field>
+ <Field label={t.bmi} icon={HeartPulse}><div className="input-wrap"><input type="number" min="10" max="80" step=".1" value={form.bmi} placeholder="—" onChange={e=>update("bmi",e.target.value)} required/><span>kg/m²</span></div></Field>
+ <Field label={t.bp} icon={Activity}><div className="input-wrap"><input type="number" min="60" max="260" value={form.systolic_bp} placeholder="—" onChange={e=>update("systolic_bp",e.target.value)} required/><span>mmHg</span></div></Field></div>
+ <div className="form-section-title second"><span>02</span><b>{rtl?"العادات والتاريخ الصحي":"Lifestyle & history"}</b><i/></div><div className="question-list">
+ <div className="question-row"><div className="question-icon"><Users size={18}/></div><div className="question-text"><strong>{t.family}</strong><small>{rtl?"معلومات سياقية فقط":"Contextual information"}</small></div><Choice value={form.family_history} onChange={v=>update("family_history",v)} t={t}/></div>
+ <div className="question-row"><div className="question-icon"><Cigarette size={18}/></div><div className="question-text"><strong>{t.smoking}</strong><small>{rtl?"اختر إجابة واحدة":"Choose one answer"}</small></div><Choice value={form.smoking} onChange={v=>update("smoking",v)} t={t}/></div>
+ <div className="question-row"><div className="question-icon"><Activity size={18}/></div><div className="question-text"><strong>{t.activity}</strong><small>{rtl?"اختر إجابة واحدة":"Choose one answer"}</small></div><Choice value={form.physical_activity==="yes"?true:form.physical_activity==="no"?false:null} onChange={v=>update("physical_activity",v?"yes":"no")} t={t}/></div></div>
+ {error&&<div className="error-message"><X size={16}/>{error}</div>}<div className="form-actions"><button className="primary-button" type="submit" disabled={!complete||busy}>{busy?<><span className="spinner"/>{t.analyzing}</>:<>{t.analyze}<ArrowRight size={17}/></>}</button><button className="clear-button" type="button" onClick={clear}><RotateCcw size={15}/>{t.clear}</button></div></form></div>
+ <aside className="insight-panel"><div className="empty-state"><div className="empty-illustration"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="empty-core"><Stethoscope size={31}/></div><span className="float-dot dot-a"/><span className="float-dot dot-b"/><span className="float-dot dot-c"/></div><div className="section-kicker">GLYCOSENSE / READY</div><h2>{t.empty}</h2><p>{t.emptyText}</p><div className="empty-meta"><span className="live-dot"/>{rtl?"في انتظار إدخال البيانات":"Awaiting your input"}</div></div><div className="disclaimer"><span>i</span><p>{t.disclaimer}</p></div></aside></section>
+ </>:<section className="results-page animate-in">
+ <div className="results-toolbar"><button className="secondary-button" onClick={()=>{setPage("dashboard");window.scrollTo({top:0,behavior:"smooth"})}}><ArrowLeft size={16}/>{t.back}</button><button className="primary-button print-button" onClick={()=>window.print()}><Printer size={16}/>{t.report}</button></div>
+ <div className="results-heading"><div className="section-kicker">02 / RESULTS</div><h1>{t.results}</h1><p>{t.guidanceIntro}</p></div>
+ <div className="results-grid"><article className="panel-card result-summary"><div className="section-kicker">GLYCOSENSE / SCORE</div><span className="score-label">{t.score}</span><div className="score-number">{result.score}<small>/100</small></div><span className={"band-pill "+tier}>{band}</span><p>{t.note}</p><div className="score-track"><span style={{width:result.score+"%"}}/></div></article>
+ <article className="panel-card"><div className="card-title"><ChartNoAxesCombined size={18}/><h2>{t.chart}</h2></div><div className="measurement-list">{measures.map((m,i)=><div className="measurement" key={i}><div className="measurement-top"><strong>{m.label}</strong><span>{m.value}</span></div><div className="measure-track"><span style={{width:m.pct+"%"}}/></div></div>)}</div></article></div>
+ <article className="panel-card factors-card"><div className="card-title"><ShieldCheck size={18}/><h2>{t.factors}</h2></div>{factors.length?<div className="factor-list">{factors.map((f,i)=><div className="factor-item" key={i}><span className="factor-check"><Check size={13}/></span>{f}</div>)}</div>:<p className="muted-copy">{t.none}</p>}</article>
+ <section className="guidance-section"><div className="guidance-heading"><div className="heading-icon"><Lightbulb size={21}/></div><div><div className="section-kicker">03 / NEXT STEPS</div><h2>{t.guidance}</h2><p>{tier==="low"?t.tipLow:tier==="mid"?t.tipMid:tier==="high"?t.tipHigh:t.tipVery}</p></div></div><div className="advice-grid">{advice.map((a,i)=><article className="advice-card" key={i}><div className="advice-number">{String(i+1).padStart(2,"0")}</div><h3>{a[0]}</h3><div className="advice-label">{t.why}</div><p>{a[1]}</p><div className="example-box"><strong>{t.example}</strong><p>{a[2]}</p></div></article>)}</div></section>
+ <section className="panel-card daily-card"><div className="card-title"><CalendarCheck size={18}/><h2>{t.plan}</h2></div><div className="daily-grid">{daily.map(([when,what],i)=><div className="daily-item" key={when}><span>{t[when]}</span><strong>{rtl?dailyAr[i]:what}</strong></div>)}</div></section>
+ <section className="care-grid"><article className="panel-card"><div className="card-title"><Stethoscope size={18}/><h2>{t.medical}</h2></div><p className="muted-copy">{t.medicalText}</p></article><article className="panel-card emergency-card"><div className="card-title"><HeartPulse size={18}/><h2>{t.urgent}</h2></div><p>{t.urgentText}</p><a href="tel:123" className="emergency-number">123 <small>Egypt Ambulance</small></a></article></section>
+ <div className="results-footer-actions"><button className="secondary-button" onClick={()=>{setPage("dashboard");window.scrollTo({top:0,behavior:"smooth"})}}><ArrowLeft size={16}/>{t.edit}</button><button className="primary-button" onClick={()=>window.print()}><FileText size={16}/>{t.report}</button></div><div className="disclaimer"><span>i</span><p>{t.disclaimer}</p></div></section>}
+ <footer><span>© 2026 GlycoSense</span><span>EDUCATIONAL DEMONSTRATION · NOT A MEDICAL DEVICE</span></footer></main></div>;
 }
