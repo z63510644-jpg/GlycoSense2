@@ -14,7 +14,7 @@ if allowed_origins:
 class AssessmentInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     age: int = Field(ge=18, le=110)
-    fasting_glucose: float = Field(ge=40, le=500)
+    glucose_2h: float = Field(ge=40, le=300)
     bmi: float = Field(ge=10, le=80)
     systolic_bp: int = Field(ge=60, le=260)
     family_history: bool
@@ -51,10 +51,10 @@ def assess(payload: AssessmentInput):
     """Transparent illustrative rules only; not a validated clinical model."""
     factors: list[str] = []
     points = 0
-    if payload.fasting_glucose >= 126:
+    if payload.glucose_2h >= 200:
         points += 25
         factors.append("glucose")
-    elif payload.fasting_glucose >= 100:
+    elif payload.glucose_2h >= 140:
         points += 12
         factors.append("glucose")
     if payload.bmi >= 30:
