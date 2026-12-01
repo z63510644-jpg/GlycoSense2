@@ -34,3 +34,11 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pytest -q
+      - name: Train and evaluate all five models
+        run: python train_evaluate.py --output-dir artifacts
+      - name: Upload model evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: glycosense-model-evaluation
+          path: backend/artifacts/
+          if-no-files-found: error
