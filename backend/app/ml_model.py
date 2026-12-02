@@ -115,7 +115,7 @@ def _bundle():
 def get_model_info():
     b = _bundle()
     return {"model_name": b["model_name"], "metrics": b["metrics"], "comparison": b["comparison"],
-        "training_records": b["training_records"], "test_records": b["test_records"], "features": FEATURES,
+        "training_records": b["training_records"], "test_records": b["test_records"], "features": FEATURES, "dataset_name": "Pima Indians Diabetes Dataset",
         "evaluation": {"method": "Single stratified holdout after training-only hyperparameter search",
             "test_size": TEST_SIZE, "random_state": SEED, "cv_folds": CV_FOLDS, "scoring": "roc_auc", "positive_class": 1},
         "notes": {"en": "Educational demonstration only. Uses all eight Pima features. Zero values in Glucose, BloodPressure, SkinThickness, Insulin, and BMI are treated as missing and median-imputed within each CV training fold. Not a diagnosis or individual clinical risk estimate.",
