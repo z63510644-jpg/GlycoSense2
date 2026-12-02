@@ -1,69 +1,70 @@
 # GlycoSense2
 
-GlycoSense2 is a bilingual Arabic/English educational application for exploring diabetes-related health indicators. It includes a React/Vite frontend and a FastAPI backend. The machine-learning component compares six baseline classifiers and a tuned Gradient Boosting variant using the Pima Indians Diabetes Dataset.
+GlycoSense2 is a bilingual Arabic/English educational application for exploring diabetes-related health indicators. It includes a React/Vite frontend and a FastAPI backend. Its machine-learning comparison uses all eight predictors in the Pima Indians Diabetes Dataset and tunes six classifiers with training-only cross-validation.
 
-## 1. Introduction and problem definition
+## 1. Introduction
 
-Diabetes-related measurements can be difficult to interpret, and students need a transparent way to explore how common machine-learning classifiers behave on a public dataset. This project provides an educational demonstration that accepts a small set of inputs and shows model outputs and evaluation metrics. It is not a clinical screening or diagnostic system.
+This project is an educational demonstration of machine-learning workflows on a public dataset. It is not a clinical screening or diagnostic system, and its model score is not an individual's clinical probability.
 
-## 2. Dataset source
+## 2. Dataset
 
-The project uses the **Pima Indians Diabetes Dataset**, a historical dataset containing 768 records of women aged 21 or older from the Pima Indian community. The checked-in CSV is at `backend/data/diabetes.csv`.
+The project uses the **Pima Indians Diabetes Dataset**, containing 768 records of women aged 21 or older from the Pima Indian community. The checked-in CSV is `backend/data/diabetes.csv`.
 
 Dataset source/mirror: [Pima Indians Diabetes Dataset CSV](https://github.com/Kabin24/Pima-Indians-Diabetes-Dataset/blob/main/diabetes.csv).
 
-The comparison uses three input features: `Glucose`, `BMI`, and `Age`; the target is `Outcome`. The `Glucose` field represents the 2-hour oral glucose tolerance test measurement, not fasting glucose.
+All eight predictors are used:
 
-## 3. Data preprocessing
+1. `Pregnancies`
+2. `Glucose`
+3. `BloodPressure`
+4. `SkinThickness`
+5. `Insulin`
+6. `BMI`
+7. `DiabetesPedigreeFunction`
+8. `Age`
 
-- Keep only the three selected features and the `Outcome` target.
-- Treat zero values in `Glucose` and `BMI` as missing values.
-- Impute missing feature values using the median.
-- Standardize features with `StandardScaler`.
-- Fit the imputer and scaler inside each scikit-learn Pipeline using training data only. The test set is not used to fit preprocessing steps, preventing data leakage.
+The target is `Outcome`. The `Glucose` field represents the 2-hour oral glucose tolerance test measurement, not fasting glucose.
 
-## 4. Train/test split
+## 3. Data preprocessing and missing values
 
-All six classifiers use the **same stratified 80/20 train/test split**, with `random_state=42`. The run documented below contains 614 training records and 154 test records (768 total). Stratification preserves the class proportions in both subsets.
+- The five columns `Glucose`, `BloodPressure`, `SkinThickness`, `Insulin`, and `BMI` use zero as a missing-value code; those zeroes are converted to `NaN`.
+- Zero remains a valid value for `Pregnancies`, and is not treated as missing in `DiabetesPedigreeFunction` or `Age`.
+- Missing numeric values are median-imputed.
+- Features are standardized using `StandardScaler`.
+- Imputation and scaling are steps inside each scikit-learn `Pipeline`. During cross-validation, each step is fitted separately on that fold's training portion only. This prevents preprocessing leakage into validation folds.
+- At prediction time, the same five zero-coded fields are treated as missing. Optional fields not supplied to the API are median-imputed by the fitted pipeline; the response remains an educational estimate and should not be interpreted clinically.
 
-This is one shared holdout evaluation, **not 5-fold cross-validation**. The separate stability endpoint runs 1,000 repeated stratified random holdouts for Logistic Regression only; those overlapping resamples are not k-fold CV or independent external validation.
+## 4. Train/test protocol and leakage prevention
 
-## 5. Model building and training
+A single stratified 80/20 split is created with `random_state=42`: 614 training records and 154 holdout test records.
 
-Six baseline scikit-learn Pipelines are built and fitted on the same training subset:
+**Hyperparameter selection is performed only on the 614 training records.** Each model uses `RandomizedSearchCV` with `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`, 12 sampled configurations per model, and `scoring="roc_auc"`. The holdout test data is not passed to the search, cross-validation, preprocessing fit, or parameter selection.
+
+After the best configuration has been selected for each classifier, that selected pipeline is evaluated once on the same untouched 154-record test set. Accuracy, precision, recall, F1, ROC-AUC, confusion matrices, and ROC curves are then calculated from those predictions. The test set is not reused to select or revise parameters.
+
+## 5. Models and tuning
+
+Six model families are tuned independently:
 
 1. Logistic Regression
-2. Random Forest (300 trees)
-3. Support Vector Machine (RBF kernel)
-4. K-Nearest Neighbors (7 neighbors)
-5. Decision Tree (maximum depth 5)
-6. Gradient Boosting baseline (`GradientBoostingClassifier`, `random_state=42`)
-7. Gradient Boosting (Tuned), selected by `GridSearchCV`
+2. Random Forest
+3. Support Vector Machine (RBF)
+4. K-Nearest Neighbors
+5. Decision Tree
+6. Gradient Boosting
 
-Each pipeline applies median imputation and feature scaling before its classifier. The shared split, selected features, preprocessing approach, and evaluation code make the comparison consistent across algorithms.
+Search spaces cover model-specific regularization, tree complexity, ensemble size, sampling, neighborhood size, and class weighting. The exact winning parameters are stored in [`artifacts/best_params.json`](artifacts/best_params.json).
 
-### Gradient Boosting hyperparameter tuning
+### Gradient Boosting early stopping
 
-The baseline and tuned variants are evaluated on the same 154-row holdout test set. Parameter selection uses only the 614-row training partition with `GridSearchCV`, `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`, and `scoring="roc_auc"`. The holdout test data is never used during cross-validation or tuning.
+Gradient Boosting uses `n_iter_no_change=10`, `validation_fraction=0.1`, and `tol=1e-4`. This enables early stopping using an internal validation subset drawn from the current training fold. It does not use the outer holdout test set.
 
-Search grid: `n_estimators` = [100, 200], `learning_rate` = [0.03, 0.1], `max_depth` = [2, 3], and `subsample` = [0.8, 1.0] (16 combinations, 80 CV fits). The selected values and best mean CV ROC-AUC are printed by `train_evaluate.py`.
+## 6. Before and after comparison
 
-## 6. Model evaluation
+**Before:** three predictors (`Glucose`, `BMI`, `Age`), fixed baseline model settings, and median imputation/scaling.  
+**After:** all eight Pima predictors, 5-fold training-only RandomizedSearchCV for every model, and Gradient Boosting early stopping. Both result sets use the same stratified 80/20 split seed and 154-record holdout, so the table is a direct project-level comparison, not an external validation.
 
-The held-out test subset is used to calculate:
-
-- **Accuracy:** proportion of all test predictions that are correct.
-- **Precision:** proportion of predicted positive cases that are positive in the test labels.
-- **Recall:** proportion of actual positive cases correctly identified.
-- **F1-score:** harmonic mean of precision and recall.
-- **Confusion matrix:** counts of true negatives, false positives, false negatives, and true positives for each classifier.
-- **ROC curve and ROC-AUC:** true-positive rate against false-positive rate across thresholds, with area under the curve summarizing ranking performance.
-
-The generated confusion-matrix figure contains one matrix per classifier. The ROC figure overlays all six curves and labels their AUC values. These are single-split dataset metrics, not estimates of clinical performance.
-
-## 7. Results and comparison of the six algorithms
-
-Evaluation run: GitHub Actions on 2026-12-02, Python 3.12, scikit-learn 1.9.1; 614 training records and 154 holdout test records.
+### Before — previous three-feature baseline
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
@@ -71,26 +72,71 @@ Evaluation run: GitHub Actions on 2026-12-02, Python 3.12, scikit-learn 1.9.1; 6
 | Random Forest | 0.7338 | 0.6066 | 0.6852 | 0.6435 | 0.8089 |
 | SVM | 0.7403 | 0.6029 | 0.7593 | 0.6721 | 0.8071 |
 | KNN | 0.7468 | 0.6596 | 0.5741 | 0.6139 | 0.7784 |
-| Decision Tree | 0.7208 | 0.5663 | 0.8704 | **0.6861** | 0.8013 |
-| Gradient Boosting | **0.7597** | **0.6604** | 0.6481 | 0.6542 | **0.8183** |
+| Decision Tree | 0.7208 | 0.5663 | 0.8704 | 0.6861 | 0.8013 |
+| Gradient Boosting | 0.7597 | 0.6604 | 0.6481 | 0.6542 | 0.8183 |
 
-**Best result depends on the metric:** Gradient Boosting has the highest accuracy (0.7597), precision (0.6604), and ROC-AUC (0.8183); Decision Tree has the highest recall (0.8704) and F1 (0.6861). If F1 is selected as the single comparison criterion, Decision Tree is the strongest model on this split. No algorithm is best on every metric.
+### After — tuned eight-feature models
 
-The API currently keeps **Logistic Regression as its primary model** for continuity with the application's existing prediction flow; this is not a claim that it wins the comparison. Its holdout metrics are shown alongside all six models.
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Logistic Regression | 0.6948 | 0.5778 | 0.4815 | 0.5253 | 0.8072 |
+| Random Forest | 0.7338 | 0.5915 | 0.7778 | 0.6720 | 0.8117 |
+| SVM | 0.7338 | 0.5942 | 0.7593 | 0.6667 | 0.8143 |
+| KNN | 0.7468 | 0.6667 | 0.5556 | 0.6061 | 0.8104 |
+| Decision Tree | **0.7727** | 0.6508 | **0.7593** | **0.7009** | 0.7992 |
+| Gradient Boosting | 0.7468 | **0.6829** | 0.5185 | 0.5895 | **0.8163** |
 
-### Evaluation output files
+**Reading the comparison:** the tuned eight-feature Decision Tree achieved the highest accuracy (0.7727) and F1 (0.7009) in this particular holdout. Gradient Boosting achieved the highest precision (0.6829), while SVM had the highest ROC-AUC (0.8143). Not every metric improved for every model; using all features and tuning is a more complete methodology, not a guarantee that each score rises.
 
-The refreshed six-model CSV is committed at [artifacts/results.csv](artifacts/results.csv). The three PNG charts and matching CSV are regenerated in the repository-root `artifacts/` directory by the CI evaluation job. Open the [latest evaluation workflow run](https://github.com/z63510644-jpg/GlycoSense2/actions/runs/46864752030) and download that artifact to get the matching confusion-matrix, ROC, and accuracy charts.
+## 7. Cross-validation results and selected parameters
 
-When the script is run as documented below from inside `backend/`, its default relative output directory is **`backend/artifacts/`**. To regenerate the full report directly in the repository-root folder, run `python train_evaluate.py --output-dir ../artifacts`.
+The following are mean 5-fold ROC-AUC scores calculated from the training partition only. They are model-selection scores, not holdout test metrics.
+
+| Model | Best mean CV ROC-AUC |
+|---|---:|
+| Logistic Regression | 0.8446 |
+| Random Forest | 0.8388 |
+| SVM | **0.8465** |
+| KNN | 0.8335 |
+| Decision Tree | 0.7676 |
+| Gradient Boosting | 0.8388 |
+
+Selected parameters from the training-only search:
+
+- **Logistic Regression:** `C=0.04208`, `class_weight=None`, `solver=lbfgs`.
+- **Random Forest:** `n_estimators=171`, `max_depth=4`, `max_features=sqrt`, `min_samples_split=11`, `min_samples_leaf=1`, `class_weight=balanced`.
+- **SVM:** `C=4.82246`, `gamma=0.01`, `class_weight=balanced`.
+- **KNN:** `n_neighbors=30`, `weights=distance`, `p=2`.
+- **Decision Tree:** `max_depth=5`, `min_samples_split=4`, `min_samples_leaf=5`, `criterion=gini`, `class_weight=None`.
+- **Gradient Boosting:** `n_estimators=373` (upper search proposal; early stopping may stop earlier), `learning_rate=0.010636`, `max_depth=2`, `min_samples_leaf=4`, `subsample=0.85`, with early stopping enabled.
+
+The machine-readable exact values are in [`artifacts/best_params.json`](artifacts/best_params.json).
+
+## 8. Evaluation artifacts
+
+The CI workflow regenerates these files from the same holdout evaluation:
+
+- [`artifacts/results.csv`](artifacts/results.csv) — six-model metric table.
+- [`artifacts/best_params.json`](artifacts/best_params.json) — selected hyperparameters and training-only CV scores.
+- [`artifacts/confusion_matrix.png`](artifacts/confusion_matrix.png) — one confusion matrix per tuned model.
+- [`artifacts/roc_curves.png`](artifacts/roc_curves.png) — ROC curves for all six models.
+- [`artifacts/accuracy_bar.png`](artifacts/accuracy_bar.png) — accuracy comparison.
+
+[Open the successful evaluation workflow run](https://github.com/z63510644-jpg/GlycoSense2/actions/runs/46871222801) to download the matching report artifact.
+
+To regenerate the root-level report from inside `backend/`:
+
+```bash
+python train_evaluate.py --output-dir ../artifacts
+```
 
 ## API endpoints
 
 - `GET /api/health` — service health.
 - `POST /api/assess` — illustrative rules-based score.
-- `GET /api/ml/metrics` — Logistic Regression metrics and all seven model comparisons, including confusion matrices and ROC curve coordinates.
-- `GET /api/ml/stability` — cached repeated-holdout stability summary for Logistic Regression.
-- `POST /api/ml/predict` — educational class output for age, 2-hour glucose, and BMI.
+- `GET /api/ml/metrics` — six tuned model comparisons, eight feature names, and evaluation protocol.
+- `GET /api/ml/stability` — repeated-holdout stability summary for Logistic Regression.
+- `POST /api/ml/predict` — educational prediction using all eight Pima features. `age`, `glucose`, and `bmi` are required; `pregnancies`, `blood_pressure`, `skin_thickness`, `insulin`, and `diabetes_pedigree_function` are optional and median-imputed when omitted.
 
 ## Run locally
 
@@ -103,10 +149,8 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 pytest -q
-python train_evaluate.py
+python train_evaluate.py --output-dir ../artifacts
 ```
-
-The evaluation command writes `backend/artifacts/results.csv` and the three PNG charts when run from the `backend/` directory. You can override the destination with `python train_evaluate.py --output-dir ../artifacts`.
 
 Frontend in a second terminal:
 
@@ -120,17 +164,15 @@ Open http://localhost:5173. Vite proxies /api requests to http://127.0.0.1:8000.
 
 ## Docker
 
-From the repository root, build the backend image:
+From the repository root:
 
 ```bash
 docker build -t glycosense-api ./backend
 docker run --rm -p 8000:8000 glycosense-api
 ```
 
-In another terminal, check `http://localhost:8000/api/health` and `http://localhost:8000/api/ml/metrics`. The metrics endpoint fits and evaluates the models on its first request and may take longer than the health endpoint.
-
-To start the full frontend and backend development stack, run `docker compose up --build` from the repository root. The compose file uses `backend/` as the API build context and maps API port 8000.
+Check `http://localhost:8000/api/health` and `http://localhost:8000/api/ml/metrics`. The first metrics request runs the model searches and may take longer than the health endpoint.
 
 ## Dataset limitations and responsible use
 
-The dataset is limited to women aged 21 or older from one community and is not representative of all people or populations. Results may not generalize beyond this dataset. The classifier output is not an individual's clinical probability or diagnosis. Both the rules-based score and ML output are educational demonstrations only, not clinically validated, and not a substitute for professional medical advice. The API is stateless and does not persist submitted patient data.
+This historical dataset is limited to women aged 21 or older from one community and is not representative of all people or populations. Results may not generalize beyond this dataset. Holdout metrics from one split are not clinical validation. The classifier output is not an individual's clinical probability or diagnosis. The rules-based score and ML output are educational demonstrations only, not clinically validated, and not a substitute for professional medical advice. The API is stateless and does not persist submitted patient data.
