@@ -17,7 +17,7 @@ from app.ml_model import evaluate_models
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Compare six classifiers on a shared stratified holdout set."
+        description="Compare baseline and tuned classifiers on a shared stratified holdout set."
     )
     parser.add_argument(
         "--output-dir",
@@ -121,6 +121,8 @@ def main() -> None:
     table.to_csv(output_dir / "results.csv", index=False)
 
     print("\nModel comparison — shared stratified 80/20 holdout")
+    print("Best Gradient Boosting parameters:", evaluation["gradient_boosting_best_params"])
+    print("Best 5-fold CV ROC-AUC:", evaluation["gradient_boosting_best_cv_roc_auc"])
     print(table.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
 
     save_confusion_matrices(results, output_dir)
