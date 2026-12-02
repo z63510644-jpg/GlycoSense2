@@ -1,5 +1,6 @@
 from __future__ import annotations
 from functools import lru_cache
+import joblib
 from pathlib import Path
 from typing import Any
 import numpy as np
@@ -17,6 +18,7 @@ from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 
 DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "diabetes.csv"
+MODEL_BUNDLE_PATH = Path(__file__).resolve().parent / "model_bundle.joblib"
 FEATURES = ["Pregnancies", "Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI", "DiabetesPedigreeFunction", "Age"]
 ZERO_AS_MISSING = ["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"]
 TARGET, SEED, TEST_SIZE = "Outcome", 42, 0.20
@@ -101,16 +103,24 @@ def evaluate_models() -> dict[str, Any]:
         "features": FEATURES, "best_params": best_params, "best_cv_roc_auc": best_cv_scores,
         "cv_folds": CV_FOLDS, "search_iterations": SEARCH_ITERATIONS, "scoring": "roc_auc"}
 
-@lru_cache(maxsize=1)
-def _bundle():
-    ev = evaluate_models()
+def build_serving_bundle(evaluation: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build the production prediction bundle after offline model selection."""
+    ev = evaluation or evaluate_models()
     x, y = _load_data()
     primary = ev["models"]["Logistic Regression"]
-    primary.fit(x, y)  # Refit the selected configuration on all records for serving, after holdout evaluation.
+    primary.fit(x, y)  # Refit selected configuration on all records after holdout evaluation.
     return {"model": primary, "model_name": "Logistic Regression",
         "metrics": ev["results"]["Logistic Regression"]["metrics"],
         "comparison": [{"model_name": n, **v} for n, v in ev["results"].items()],
         "training_records": ev["training_records"], "test_records": ev["test_records"]}
+
+@lru_cache(maxsize=1)
+def _bundle():
+    # Production serves a pre-trained artifact; never run RandomizedSearchCV on a user request.
+    if MODEL_BUNDLE_PATH.exists():
+        return joblib.load(MODEL_BUNDLE_PATH)
+    # Development fallback when the offline artifact has not yet been generated.
+    return build_serving_bundle()
 
 def get_model_info():
     b = _bundle()
