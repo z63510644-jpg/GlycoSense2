@@ -37,6 +37,7 @@ Six scikit-learn Pipelines are built and fitted on the same training subset:
 3. Support Vector Machine (RBF kernel)
 4. K-Nearest Neighbors (7 neighbors)
 5. Decision Tree (maximum depth 5)
+6. Gradient Boosting (`GradientBoostingClassifier`, `random_state=42`)
 
 Each pipeline applies median imputation and feature scaling before its classifier. The shared split, selected features, preprocessing approach, and evaluation code make the comparison consistent across algorithms.
 
