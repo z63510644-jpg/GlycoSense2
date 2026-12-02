@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import matplotlib
@@ -120,9 +121,18 @@ def main() -> None:
     table = pd.DataFrame(rows)
     table.to_csv(output_dir / "results.csv", index=False)
 
-    print("\nModel comparison — shared stratified 80/20 holdout")
-    print("Best Gradient Boosting parameters:", evaluation["gradient_boosting_best_params"])
-    print("Best 5-fold CV ROC-AUC:", evaluation["gradient_boosting_best_cv_roc_auc"])
+    print("\nModel comparison — all eight Pima features; shared stratified 80/20 holdout")
+    print("Hyperparameter selection: RandomizedSearchCV, training partition only, 5-fold ROC-AUC")
+    for model_name in results:
+        print(f"{model_name} best CV ROC-AUC: {evaluation['best_cv_roc_auc'][model_name]}")
+        print(f"{model_name} best parameters: {evaluation['best_params'][model_name]}")
+    (output_dir / "best_params.json").write_text(
+        json.dumps({"scoring": evaluation["scoring"], "cv_folds": evaluation["cv_folds"],
+                    "search_iterations_per_model": evaluation["search_iterations"],
+                    "best_cv_roc_auc": evaluation["best_cv_roc_auc"],
+                    "best_params": evaluation["best_params"]}, indent=2),
+        encoding="utf-8",
+    )
     print(table.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
 
     save_confusion_matrices(results, output_dir)
