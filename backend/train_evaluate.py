@@ -17,7 +17,7 @@ from app.ml_model import evaluate_models
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Compare five classifiers on a shared stratified holdout set."
+        description="Compare six classifiers on a shared stratified holdout set."
     )
     parser.add_argument(
         "--output-dir",
