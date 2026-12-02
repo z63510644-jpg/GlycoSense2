@@ -97,7 +97,7 @@ def test_ml_prediction_returns_expected_fields() -> None:
     assert data["prediction"] in {0, 1}
     assert 0 <= data["model_score"] <= 100
     assert data["training_records"] == 768
-    assert len(data["comparison"]) == 5
+    assert len(data["comparison"]) == 6
 
 
 def test_ml_prediction_rejects_age_outside_dataset_range() -> None:
