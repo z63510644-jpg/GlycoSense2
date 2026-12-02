@@ -169,7 +169,8 @@ def test_ml_prediction_accepts_partial_inputs_and_imputes_missing_pima_features(
         json={"age": 34, "glucose": 112, "bmi": 27.4},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 200
+    assert response.json()["prediction"] in {0, 1}
 
 
 def test_all_eight_pima_features_and_zero_missing_rules() -> None:
