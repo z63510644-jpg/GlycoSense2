@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, confusion_matrix, roc_curve
@@ -40,6 +40,7 @@ def _build_models():
         "SVM": SVC(kernel="rbf", C=1.0, probability=True, class_weight="balanced", random_state=SEED),
         "KNN": KNeighborsClassifier(n_neighbors=7, weights="distance"),
         "Decision Tree": DecisionTreeClassifier(max_depth=5, min_samples_leaf=5, class_weight="balanced", random_state=SEED),
+        "Gradient Boosting": GradientBoostingClassifier(random_state=SEED),
     }
     return {name: Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler()), ("classifier", estimator)]) for name, estimator in estimators.items()}
 
