@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from .ml_model import get_model_info, get_stability_report, predict_diabetes
+from .ml_model import FEATURES, get_model_info, get_stability_report, predict_diabetes
 
 app = FastAPI(title="GlycoSense API", version="2.2.0", description="Educational health-indicator and machine-learning demonstration API. Not a diagnostic service.")
 allowed_origins = [o.strip() for o in os.getenv("FRONTEND_ORIGINS", "").split(",") if o.strip()]
@@ -44,10 +44,16 @@ class ClinicalLabInput(BaseModel):
         return self
 
 class MLPredictionInput(BaseModel):
+    """All eight Pima inputs are required; no hidden defaults are substituted."""
     model_config = ConfigDict(extra="forbid")
-    age: int = Field(ge=21, le=81)
-    glucose: float = Field(ge=40, le=300)
-    bmi: float = Field(ge=10, le=80)
+    Pregnancies: float = Field(ge=0, le=20)
+    Glucose: float = Field(ge=0, le=300)
+    BloodPressure: float = Field(ge=0, le=200)
+    SkinThickness: float = Field(ge=0, le=100)
+    Insulin: float = Field(ge=0, le=900)
+    BMI: float = Field(ge=0, le=80)
+    DiabetesPedigreeFunction: float = Field(ge=0, le=3)
+    Age: float = Field(ge=21, le=81)
 
 @app.get("/api/health")
 def health():
@@ -109,7 +115,7 @@ def interpret_clinical_labs(payload: ClinicalLabInput):
 
 @app.post("/api/ml/predict")
 def ml_predict(payload: MLPredictionInput):
-    return predict_diabetes(age=payload.age, glucose=payload.glucose, bmi=payload.bmi)
+    return predict_diabetes(payload.model_dump())
 
 @app.post("/api/assess", response_model=AssessmentOutput)
 def assess(payload: AssessmentInput):
