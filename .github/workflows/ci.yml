@@ -34,7 +34,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pytest -q
-      - name: Train and evaluate all five models
+      - name: Train and evaluate all six models
         run: python train_evaluate.py --output-dir artifacts
       - name: Upload model evaluation report
         uses: actions/upload-artifact@v4
@@ -61,4 +61,4 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:8000/api/health
           curl --fail --silent --show-error http://127.0.0.1:8000/api/ml/metrics -o /tmp/ml-metrics.json
-          python -c "import json; d=json.load(open('/tmp/ml-metrics.json')); assert len(d['comparison']) == 5; print('Verified five model comparisons in /api/ml/metrics')"
+          python -c "import json; d=json.load(open('/tmp/ml-metrics.json')); assert len(d['comparison']) == 6; print('Verified six model comparisons in /api/ml/metrics')"
