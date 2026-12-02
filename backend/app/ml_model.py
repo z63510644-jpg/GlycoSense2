@@ -114,13 +114,41 @@ def build_serving_bundle(evaluation: dict[str, Any] | None = None) -> dict[str, 
         "comparison": [{"model_name": n, **v} for n, v in ev["results"].items()],
         "training_records": ev["training_records"], "test_records": ev["test_records"]}
 
+def _build_fast_fallback_bundle() -> dict[str, Any]:
+    """
+    Fast safety net for deployments where the offline tuned artifact is absent.
+    It evaluates a simple Logistic Regression on one stratified holdout, then
+    refits it on all records. Hyperparameter search remains in the offline
+    evaluation/training workflow and is never run during a user's request.
+    """
+    x, y = _load_data()
+    x_train, x_test, y_train, y_test = train_test_split(
+        x, y, test_size=TEST_SIZE, random_state=SEED, stratify=y
+    )
+    model = _pipeline(LogisticRegression(C=1.0, max_iter=1000, random_state=SEED))
+    model.fit(x_train, y_train)
+    pred = model.predict(x_test)
+    probability = model.predict_proba(x_test)[:, 1]
+    metrics = _metrics(y_test, pred, probability)
+    model.fit(x, y)
+    name = "Logistic Regression (fast fallback)"
+    return {
+        "model": model,
+        "model_name": name,
+        "metrics": metrics,
+        "comparison": [{"model_name": name, "metrics": metrics}],
+        "training_records": int(len(x)),
+        "test_records": int(len(x_test)),
+    }
+
+
 @lru_cache(maxsize=1)
 def _bundle():
-    # Production serves a pre-trained artifact; never run RandomizedSearchCV on a user request.
+    # Prefer the fully tuned artifact produced by the offline training workflow.
     if MODEL_BUNDLE_PATH.exists():
         return joblib.load(MODEL_BUNDLE_PATH)
-    # Development fallback when the offline artifact has not yet been generated.
-    return build_serving_bundle()
+    # Never run multi-model RandomizedSearchCV inside a live prediction request.
+    return _build_fast_fallback_bundle()
 
 def get_model_info():
     b = _bundle()
