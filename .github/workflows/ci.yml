@@ -1,5 +1,8 @@
 name: GlycoSense checks
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [main, "fix/**"]
@@ -35,12 +38,24 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest -q
       - name: Train and evaluate all six models
-        run: python train_evaluate.py --output-dir artifacts
+        run: python train_evaluate.py --output-dir ../artifacts
+      - name: Commit refreshed six-model evaluation artifacts
+        run: |
+          cd ..
+          git add artifacts/results.csv artifacts/accuracy_bar.png artifacts/confusion_matrix.png artifacts/roc_curves.png
+          if git diff --cached --quiet; then
+            echo "Evaluation artifacts are already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Refresh six-model evaluation artifacts"
+            git push origin HEAD:main
+          fi
       - name: Upload model evaluation report
         uses: actions/upload-artifact@v4
         with:
           name: glycosense-model-evaluation
-          path: backend/artifacts/
+          path: artifacts/
           if-no-files-found: error
 
   docker-smoke:
