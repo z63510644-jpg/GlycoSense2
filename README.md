@@ -56,7 +56,7 @@ The generated confusion-matrix figure contains one matrix per classifier. The RO
 
 ## 7. Results and comparison of the six algorithms
 
-Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 614 training records and 154 holdout test records.
+Evaluation run: GitHub Actions on 2026-12-02, Python 3.12, scikit-learn 1.9.1; 614 training records and 154 holdout test records.
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
@@ -65,8 +65,9 @@ Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 6
 | SVM | 0.7403 | 0.6029 | 0.7593 | 0.6721 | 0.8071 |
 | KNN | 0.7468 | 0.6596 | 0.5741 | 0.6139 | 0.7784 |
 | Decision Tree | 0.7208 | 0.5663 | 0.8704 | **0.6861** | 0.8013 |
+| Gradient Boosting | **0.7597** | **0.6604** | 0.6481 | 0.6542 | **0.8183** |
 
-**Best result depends on the metric:** Decision Tree has the highest F1 (0.6861) and recall (0.8704); KNN has the highest accuracy (0.7468) and precision (0.6596); Random Forest has the highest ROC-AUC (0.8089). If F1 is selected as the single comparison criterion, Decision Tree is the strongest model on this split. No algorithm is best on every metric.
+**Best result depends on the metric:** Gradient Boosting has the highest accuracy (0.7597), precision (0.6604), and ROC-AUC (0.8183); Decision Tree has the highest recall (0.8704) and F1 (0.6861). If F1 is selected as the single comparison criterion, Decision Tree is the strongest model on this split. No algorithm is best on every metric.
 
 The API currently keeps **Logistic Regression as its primary model** for continuity with the application's existing prediction flow; this is not a claim that it wins the comparison. Its holdout metrics are shown alongside all six models.
 
