@@ -118,12 +118,19 @@ def get_model_info():
         "training_records": b["training_records"], "test_records": b["test_records"], "features": FEATURES, "dataset_name": "Pima Indians Diabetes Dataset",
         "evaluation": {"method": "Single stratified holdout after training-only hyperparameter search",
             "test_size": TEST_SIZE, "random_state": SEED, "cv_folds": CV_FOLDS, "scoring": "roc_auc", "positive_class": 1},
-        "notes": {"en": "Educational demonstration only. Uses all eight Pima features. Zero values in Glucose, BloodPressure, SkinThickness, Insulin, and BMI are treated as missing and median-imputed within each CV training fold. Not a diagnosis or individual clinical risk estimate.",
-            "ar": "للتوضيح التعليمي فقط. يستخدم الخصائص الثمانية في بيانات Pima. تُعامل القيم الصفرية في الجلوكوز وضغط الدم وسُمك الجلد والإنسولين ومؤشر كتلة الجسم كقيم مفقودة، ويُعوّض عنها بالوسيط داخل طيات التدريب. النتيجة ليست تشخيصًا أو تقديرًا طبيًا فرديًا."}}
+        "notes": {"en": "Educational demonstration only. Uses all eight Pima features. Zero values in Glucose, BloodPressure, SkinThickness, Insulin, and BMI are treated as missing. Missing values are median-imputed by the fitted pipeline; optional input fields may therefore be estimated from the training-data median. Not a diagnosis or individual clinical risk estimate.",
+            "ar": "للتوضيح التعليمي فقط. يستخدم الخصائص الثمانية في بيانات Pima. تُعامل القيم الصفرية في الجلوكوز وضغط الدم وسُمك الجلد والإنسولين ومؤشر كتلة الجسم كقيم مفقودة. تُعوّض المدخلات الناقصة بوسيط بيانات التدريب، لذلك قد تُقدّر بعض الخصائص غير المُدخلة بهذه الطريقة. النتيجة ليست تشخيصًا أو تقديرًا طبيًا فرديًا."}}
 
 def predict_diabetes(features: dict[str, float]):
     b = _bundle()
-    sample = pd.DataFrame([{name: float(features[name]) for name in FEATURES}], columns=FEATURES)
+    sample_values = {}
+    for name in FEATURES:
+        value = features.get(name)
+        if value is None or (name in ZERO_AS_MISSING and float(value) == 0):
+            sample_values[name] = np.nan
+        else:
+            sample_values[name] = float(value)
+    sample = pd.DataFrame([sample_values], columns=FEATURES)
     prediction = int(b["model"].predict(sample)[0])
     score = float(b["model"].predict_proba(sample)[0][1] * 100)
     info = get_model_info()
