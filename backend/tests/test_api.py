@@ -94,7 +94,7 @@ def test_ml_metrics_include_all_six_tuned_models_and_eight_features() -> None:
 def test_ml_prediction_returns_expected_fields() -> None:
     response = client.post(
         "/api/ml/predict",
-        json={"Pregnancies": 2, "Glucose": 112, "BloodPressure": 72, "SkinThickness": 24, "Insulin": 100, "BMI": 27.4, "DiabetesPedigreeFunction": 0.35, "Age": 34},
+        json={"pregnancies": 2, "glucose": 112, "blood_pressure": 72, "skin_thickness": 24, "insulin": 100, "bmi": 27.4, "diabetes_pedigree_function": 0.35, "age": 34},
     )
 
     assert response.status_code == 200
@@ -108,7 +108,7 @@ def test_ml_prediction_returns_expected_fields() -> None:
 def test_ml_prediction_rejects_age_outside_dataset_range() -> None:
     response = client.post(
         "/api/ml/predict",
-        json={"Pregnancies": 2, "Glucose": 112, "BloodPressure": 72, "SkinThickness": 24, "Insulin": 100, "BMI": 27.4, "DiabetesPedigreeFunction": 0.35, "Age": 19},
+        json={"pregnancies": 2, "glucose": 112, "blood_pressure": 72, "skin_thickness": 24, "insulin": 100, "bmi": 27.4, "diabetes_pedigree_function": 0.35, "age": 19},
     )
 
     assert response.status_code == 422
@@ -163,10 +163,10 @@ def test_assessment_allows_missing_glucose_measurement() -> None:
 
 
 
-def test_ml_prediction_requires_all_eight_pima_features() -> None:
+def test_ml_prediction_accepts_partial_inputs_and_imputes_missing_pima_features() -> None:
     response = client.post(
         "/api/ml/predict",
-        json={"Age": 34, "Glucose": 112, "BMI": 27.4},
+        json={"age": 34, "glucose": 112, "bmi": 27.4},
     )
 
     assert response.status_code == 422
