@@ -8,7 +8,7 @@ from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, confusion_matrix, roc_curve
-from sklearn.model_selection import train_test_split, StratifiedShuffleSplit
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split, StratifiedShuffleSplit
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -80,9 +80,36 @@ def evaluate_models() -> dict[str, Any]:
             "roc_curve_points": _roc_points(y_test, score),
         }
         fitted[name] = model
+
+    tuned_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler()),
+        ("classifier", GradientBoostingClassifier(random_state=SEED)),
+    ])
+    parameter_grid = {
+        "classifier__n_estimators": [100, 200],
+        "classifier__learning_rate": [0.03, 0.1],
+        "classifier__max_depth": [2, 3],
+        "classifier__subsample": [0.8, 1.0],
+    }
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    search = GridSearchCV(tuned_pipeline, parameter_grid, scoring="roc_auc", cv=cv, n_jobs=-1, refit=True)
+    search.fit(x_train, y_train)
+    tuned_model = search.best_estimator_
+    tuned_pred = tuned_model.predict(x_test)
+    tuned_score = tuned_model.predict_proba(x_test)[:, 1]
+    tuned_cm = confusion_matrix(y_test, tuned_pred, labels=[0, 1])
+    results["Gradient Boosting (Tuned)"] = {
+        "metrics": _metrics(y_test, tuned_pred, tuned_score),
+        "confusion_matrix": {"labels": [0, 1], "matrix": tuned_cm.astype(int).tolist()},
+        "roc_curve_points": _roc_points(y_test, tuned_score),
+    }
+    fitted["Gradient Boosting (Tuned)"] = tuned_model
     return {
         "results": results, "models": fitted, "x_test": x_test, "y_test": y_test,
         "training_records": int(len(x)), "test_records": int(len(x_test)),
+        "gradient_boosting_best_params": {key.replace("classifier__", ""): value for key, value in search.best_params_.items()},
+        "gradient_boosting_best_cv_roc_auc": round(float(search.best_score_), 4),
     }
 
 @lru_cache(maxsize=1)
