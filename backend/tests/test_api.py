@@ -50,7 +50,7 @@ def test_assessment_rejects_unexpected_fields() -> None:
     assert response.status_code == 422
 
 
-def test_ml_metrics_include_all_five_models() -> None:
+def test_ml_metrics_include_all_six_models() -> None:
     response = client.get("/api/ml/metrics")
 
     assert response.status_code == 200
@@ -64,9 +64,10 @@ def test_ml_metrics_include_all_five_models() -> None:
         "SVM",
         "KNN",
         "Decision Tree",
+        "Gradient Boosting",
     }
     assert {model["model_name"] for model in data["comparison"]} == expected_models
-    assert len(data["comparison"]) == 5
+    assert len(data["comparison"]) == 6
 
     expected_metrics = {"accuracy", "precision", "recall", "f1", "roc_auc"}
     for model in data["comparison"]:
