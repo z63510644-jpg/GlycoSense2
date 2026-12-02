@@ -37,18 +37,18 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pytest -q
-      - name: Train and evaluate all six models
+      - name: Tune and evaluate all six models (8 Pima features)
         run: python train_evaluate.py --output-dir ../artifacts
-      - name: Commit refreshed six-model evaluation artifacts
+      - name: Commit refreshed tuned-model evaluation artifacts
         run: |
           cd ..
-          git add artifacts/results.csv artifacts/accuracy_bar.png artifacts/confusion_matrix.png artifacts/roc_curves.png
+          git add artifacts/results.csv artifacts/best_params.json artifacts/accuracy_bar.png artifacts/confusion_matrix.png artifacts/roc_curves.png
           if git diff --cached --quiet; then
             echo "Evaluation artifacts are already up to date."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Refresh six-model evaluation artifacts"
+            git commit -m "Refresh tuned eight-feature model evaluation artifacts"
             git push origin HEAD:main
           fi
       - name: Upload model evaluation report
@@ -76,4 +76,4 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:8000/api/health
           curl --fail --silent --show-error http://127.0.0.1:8000/api/ml/metrics -o /tmp/ml-metrics.json
-          python -c "import json; d=json.load(open('/tmp/ml-metrics.json')); assert len(d['comparison']) == 6; print('Verified six model comparisons in /api/ml/metrics')"
+          python -c "import json; d=json.load(open('/tmp/ml-metrics.json')); assert len(d['comparison']) == 6; assert len(d['features']) == 8; print('Verified six tuned model comparisons and eight Pima features')"
