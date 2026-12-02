@@ -36,13 +36,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: pytest -q
-      - name: Tune and evaluate all six models (8 Pima features)
+      - name: Tune models and build the pre-trained serving bundle
         run: python train_evaluate.py --output-dir ../artifacts
+      - run: pytest -q
       - name: Commit refreshed tuned-model evaluation artifacts
         run: |
           cd ..
-          git add artifacts/results.csv artifacts/best_params.json artifacts/accuracy_bar.png artifacts/confusion_matrix.png artifacts/roc_curves.png
+          git add artifacts/results.csv artifacts/best_params.json artifacts/accuracy_bar.png artifacts/confusion_matrix.png artifacts/roc_curves.png backend/app/model_bundle.joblib
           if git diff --cached --quiet; then
             echo "Evaluation artifacts are already up to date."
           else
