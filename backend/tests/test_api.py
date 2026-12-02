@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.ml_model import FEATURES, ZERO_AS_MISSING, _load_data
 
 
 client = TestClient(app)
@@ -50,12 +51,16 @@ def test_assessment_rejects_unexpected_fields() -> None:
     assert response.status_code == 422
 
 
-def test_ml_metrics_include_baseline_and_tuned_gradient_boosting() -> None:
+def test_ml_metrics_include_all_six_tuned_models_and_eight_features() -> None:
     response = client.get("/api/ml/metrics")
 
     assert response.status_code == 200
     data = response.json()
     assert data["training_records"] == 768
+    assert data["features"] == FEATURES
+    assert len(data["features"]) == 8
+    assert data["evaluation"]["cv_folds"] == 5
+    assert data["evaluation"]["scoring"] == "roc_auc"
     assert data["model_name"] == "Logistic Regression"
 
     expected_models = {
@@ -65,7 +70,6 @@ def test_ml_metrics_include_baseline_and_tuned_gradient_boosting() -> None:
         "KNN",
         "Decision Tree",
         "Gradient Boosting",
-        "Gradient Boosting (Tuned)",
     }
     assert {model["model_name"] for model in data["comparison"]} == expected_models
     assert len(data["comparison"]) == 6
@@ -166,3 +170,13 @@ def test_ml_prediction_requires_all_eight_pima_features() -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_all_eight_pima_features_and_zero_missing_rules() -> None:
+    features, target = _load_data()
+
+    assert list(features.columns) == FEATURES
+    assert len(FEATURES) == 8
+    assert len(target) == 768
+    for column in ZERO_AS_MISSING:
+        assert not (features[column].dropna() == 0).any()
