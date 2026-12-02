@@ -1,6 +1,6 @@
 # GlycoSense2
 
-GlycoSense2 is a bilingual Arabic/English educational application for exploring diabetes-related health indicators. It includes a React/Vite frontend and a FastAPI backend. The machine-learning component compares five classifiers using the Pima Indians Diabetes Dataset.
+GlycoSense2 is a bilingual Arabic/English educational application for exploring diabetes-related health indicators. It includes a React/Vite frontend and a FastAPI backend. The machine-learning component compares six classifiers using the Pima Indians Diabetes Dataset.
 
 ## 1. Introduction and problem definition
 
@@ -24,13 +24,13 @@ The comparison uses three input features: `Glucose`, `BMI`, and `Age`; the targe
 
 ## 4. Train/test split
 
-All five classifiers use the **same stratified 80/20 train/test split**, with `random_state=42`. The run documented below contains 614 training records and 154 test records (768 total). Stratification preserves the class proportions in both subsets.
+All six classifiers use the **same stratified 80/20 train/test split**, with `random_state=42`. The run documented below contains 614 training records and 154 test records (768 total). Stratification preserves the class proportions in both subsets.
 
 This is one shared holdout evaluation, **not 5-fold cross-validation**. The separate stability endpoint runs 1,000 repeated stratified random holdouts for Logistic Regression only; those overlapping resamples are not k-fold CV or independent external validation.
 
 ## 5. Model building and training
 
-Five scikit-learn Pipelines are built and fitted on the same training subset:
+Six scikit-learn Pipelines are built and fitted on the same training subset:
 
 1. Logistic Regression
 2. Random Forest (300 trees)
@@ -51,9 +51,9 @@ The held-out test subset is used to calculate:
 - **Confusion matrix:** counts of true negatives, false positives, false negatives, and true positives for each classifier.
 - **ROC curve and ROC-AUC:** true-positive rate against false-positive rate across thresholds, with area under the curve summarizing ranking performance.
 
-The generated confusion-matrix figure contains one matrix per classifier. The ROC figure overlays all five curves and labels their AUC values. These are single-split dataset metrics, not estimates of clinical performance.
+The generated confusion-matrix figure contains one matrix per classifier. The ROC figure overlays all six curves and labels their AUC values. These are single-split dataset metrics, not estimates of clinical performance.
 
-## 7. Results and comparison of the five algorithms
+## 7. Results and comparison of the six algorithms
 
 Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 614 training records and 154 holdout test records.
 
@@ -67,7 +67,7 @@ Evaluation run: GitHub Actions on 2026-12-01, Python 3.12, scikit-learn 1.9.1; 6
 
 **Best result depends on the metric:** Decision Tree has the highest F1 (0.6861) and recall (0.8704); KNN has the highest accuracy (0.7468) and precision (0.6596); Random Forest has the highest ROC-AUC (0.8089). If F1 is selected as the single comparison criterion, Decision Tree is the strongest model on this split. No algorithm is best on every metric.
 
-The API currently keeps **Logistic Regression as its primary model** for continuity with the application's existing prediction flow; this is not a claim that it wins the comparison. Its holdout metrics are shown alongside all five models.
+The API currently keeps **Logistic Regression as its primary model** for continuity with the application's existing prediction flow; this is not a claim that it wins the comparison. Its holdout metrics are shown alongside all six models.
 
 ### Evaluation output files
 
@@ -84,7 +84,7 @@ When the script is run as documented below from inside `backend/`, its default r
 
 - `GET /api/health` — service health.
 - `POST /api/assess` — illustrative rules-based score.
-- `GET /api/ml/metrics` — Logistic Regression metrics and all five model comparisons, including confusion matrices and ROC curve coordinates.
+- `GET /api/ml/metrics` — Logistic Regression metrics and all six model comparisons, including confusion matrices and ROC curve coordinates.
 - `GET /api/ml/stability` — cached repeated-holdout stability summary for Logistic Regression.
 - `POST /api/ml/predict` — educational class output for age, 2-hour glucose, and BMI.
 
