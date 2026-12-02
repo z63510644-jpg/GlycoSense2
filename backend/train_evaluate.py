@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import joblib
 from pathlib import Path
 
 import matplotlib
@@ -13,7 +14,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import ConfusionMatrixDisplay
 
-from app.ml_model import evaluate_models
+from app.ml_model import MODEL_BUNDLE_PATH, build_serving_bundle, evaluate_models
 
 
 def parse_args() -> argparse.Namespace:
@@ -113,6 +114,9 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     evaluation = evaluate_models()
+    serving_bundle = build_serving_bundle(evaluation)
+    MODEL_BUNDLE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(serving_bundle, MODEL_BUNDLE_PATH, compress=3)
     results = evaluation["results"]
     rows = [
         {"model": model_name, **result["metrics"]}
