@@ -8,6 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from sklearn.metrics import ConfusionMatrixDisplay
 
@@ -31,7 +32,10 @@ def save_confusion_matrices(results: dict, output_dir: Path) -> None:
     figure, axes = plt.subplots(2, 3, figsize=(14, 9))
 
     for axis, model_name in zip(axes.flat, model_names):
-        matrix = results[model_name]["confusion_matrix"]["matrix"]
+        matrix = np.asarray(
+            results[model_name]["confusion_matrix"]["matrix"],
+            dtype=int,
+        )
         display = ConfusionMatrixDisplay(
             confusion_matrix=matrix,
             display_labels=["Class 0", "Class 1"],
