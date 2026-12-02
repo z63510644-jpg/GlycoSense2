@@ -1,10 +1,35 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node.js
 node_modules/
 dist/
-.venv/
-__pycache__/
-.pytest_cache/
-*.py[cod]
+.vite/
+
+# Environment and local configuration
 .env
 .env.*
 !.env.example
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Editor and operating system files
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs and temporary files
+*.log
+*.tmp
