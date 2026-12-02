@@ -1,0 +1,52 @@
+{
+  "scoring": "roc_auc",
+  "cv_folds": 5,
+  "search_iterations_per_model": 12,
+  "best_cv_roc_auc": {
+    "Logistic Regression": 0.8446,
+    "Random Forest": 0.8388,
+    "SVM": 0.8465,
+    "KNN": 0.8335,
+    "Decision Tree": 0.7676,
+    "Gradient Boosting": 0.8388
+  },
+  "best_params": {
+    "Logistic Regression": {
+      "C": 0.04207988669606638,
+      "class_weight": null,
+      "solver": "lbfgs"
+    },
+    "Random Forest": {
+      "class_weight": "balanced",
+      "max_depth": 4,
+      "max_features": "sqrt",
+      "min_samples_leaf": 1,
+      "min_samples_split": 11,
+      "n_estimators": 171
+    },
+    "SVM": {
+      "C": 4.822460609377511,
+      "class_weight": "balanced",
+      "gamma": 0.01
+    },
+    "KNN": {
+      "n_neighbors": 30,
+      "p": 2,
+      "weights": "distance"
+    },
+    "Decision Tree": {
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": 5,
+      "min_samples_leaf": 5,
+      "min_samples_split": 4
+    },
+    "Gradient Boosting": {
+      "learning_rate": 0.010636066512540286,
+      "max_depth": 2,
+      "min_samples_leaf": 4,
+      "n_estimators": 373,
+      "subsample": 0.85
+    }
+  }
+}
