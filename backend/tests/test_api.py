@@ -68,7 +68,7 @@ def test_ml_metrics_include_baseline_and_tuned_gradient_boosting() -> None:
         "Gradient Boosting (Tuned)",
     }
     assert {model["model_name"] for model in data["comparison"]} == expected_models
-    assert len(data["comparison"]) == 7
+    assert len(data["comparison"]) == 6
 
     expected_metrics = {"accuracy", "precision", "recall", "f1", "roc_auc"}
     for model in data["comparison"]:
@@ -90,7 +90,7 @@ def test_ml_metrics_include_baseline_and_tuned_gradient_boosting() -> None:
 def test_ml_prediction_returns_expected_fields() -> None:
     response = client.post(
         "/api/ml/predict",
-        json={"age": 34, "glucose": 112, "bmi": 27.4},
+        json={"Pregnancies": 2, "Glucose": 112, "BloodPressure": 72, "SkinThickness": 24, "Insulin": 100, "BMI": 27.4, "DiabetesPedigreeFunction": 0.35, "Age": 34},
     )
 
     assert response.status_code == 200
@@ -104,7 +104,7 @@ def test_ml_prediction_returns_expected_fields() -> None:
 def test_ml_prediction_rejects_age_outside_dataset_range() -> None:
     response = client.post(
         "/api/ml/predict",
-        json={"age": 19, "glucose": 112, "bmi": 27.4},
+        json={"Pregnancies": 2, "Glucose": 112, "BloodPressure": 72, "SkinThickness": 24, "Insulin": 100, "BMI": 27.4, "DiabetesPedigreeFunction": 0.35, "Age": 19},
     )
 
     assert response.status_code == 422
@@ -156,3 +156,13 @@ def test_assessment_allows_missing_glucose_measurement() -> None:
     response = client.post("/api/assess", json=payload)
 
     assert response.status_code == 200
+
+
+
+def test_ml_prediction_requires_all_eight_pima_features() -> None:
+    response = client.post(
+        "/api/ml/predict",
+        json={"Age": 34, "Glucose": 112, "BMI": 27.4},
+    )
+
+    assert response.status_code == 422
