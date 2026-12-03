@@ -86,7 +86,7 @@ Gradient Boosting uses `n_iter_no_change=10`, `validation_fraction=0.1`, and `to
 | Decision Tree | **0.7727** | 0.6508 | **0.7593** | **0.7009** | 0.7992 |
 | Gradient Boosting | 0.7468 | **0.6829** | 0.5185 | 0.5895 | **0.8163** |
 
-**Reading the comparison:** the tuned eight-feature Decision Tree achieved the highest accuracy (0.7727) and F1 (0.7009) in this particular holdout. Gradient Boosting achieved the highest precision (0.6829), while SVM had the highest ROC-AUC (0.8143). Not every metric improved for every model; using all features and tuning is a more complete methodology, not a guarantee that each score rises.
+**Reading the comparison:** on this shared holdout, Gradient Boosting achieved the highest ROC-AUC (0.8163) and precision (0.6829); Random Forest achieved the highest recall (0.7778); and Decision Tree achieved the highest accuracy (0.7727) and F1 (0.7009). These are metric-specific winners on this particular split, not evidence of external clinical validation. Not every metric improved for every model; using all features and tuning is a more complete methodology, not a guarantee that each score rises.
 
 ## 7. Cross-validation results and selected parameters
 
