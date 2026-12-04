@@ -17,13 +17,14 @@ TEXT = {
         "language": "Language", "theme": "Appearance", "light": "Light", "dark": "Dark",
         "input_title": "Health assessment", "input_sub": "Enter your measurements to create an educational summary.",
         "age": "Age (18+)", "glucose": "Fasting blood glucose (mg/dL)",
-        "bmi": "BMI", "bp": "Systolic blood pressure (mmHg)",
+        "bmi": "BMI", "bp": "Systolic blood pressure (mmHg)", "diastolic": "Diastolic blood pressure (mmHg)",
         "family": "Family history of diabetes", "smoking": "Currently smoking",
         "activity": "Regular physical activity", "yes": "Yes", "no": "No",
         "analyze": "Analyze my indicators", "demo": "Load demo example",
         "required": "Please complete all four numeric fields.",
         "invalid": "Please enter valid numbers in all fields.",
-        "range": "Please check the values: age 18–110, glucose 40–500, BMI 10–80, and systolic pressure 60–260.",
+        "range": "Check the ranges: age 18–120, glucose 40–600, BMI 10–80, systolic pressure 70–250, and diastolic pressure 40–150 mmHg.",
+        "diastolic_order": "Diastolic pressure must be lower than systolic pressure.",
         "results": "Your results", "results_sub": "An educational summary based only on the information entered.",
         "score": "Illustrative score", "out_of": "out of 100", "back": "← Edit my information",
         "factors": "Indicators that affected this score", "none": "No additional points were added by the listed factors.",
@@ -42,6 +43,7 @@ TEXT = {
         "smoking_tip": "If you smoke, ask a healthcare professional about supportive ways to quit.",
         "age_tip": "Age is only one factor; discuss your overall health history and appropriate screening with a clinician.",
         "general_tip": "Keep routine checkups and discuss any concerns or symptoms with a qualified professional.",
+        "hero_eyebrow": "GLYCOSENSE · HEALTH INDICATORS",
         "footer": "GlycoSense · Educational demo · No patient data is saved",
         "factor_names": {"glucose":"Fasting glucose", "bmi":"BMI", "blood_pressure":"Systolic blood pressure", "family_history":"Family history", "physical_activity":"Physical activity", "smoking":"Smoking", "age":"Age"},
     },
@@ -51,13 +53,14 @@ TEXT = {
         "language": "اللغة", "theme": "المظهر", "light": "فاتح", "dark": "داكن",
         "input_title": "تقييم المؤشرات الصحية", "input_sub": "أدخل القياسات للحصول على ملخص تعليمي.",
         "age": "العمر (18 سنة فأكثر)", "glucose": "سكر الدم الصائم (mg/dL)",
-        "bmi": "مؤشر كتلة الجسم BMI", "bp": "ضغط الدم الانقباضي (mmHg)",
+        "bmi": "مؤشر كتلة الجسم BMI", "bp": "ضغط الدم الانقباضي (mmHg)", "diastolic": "ضغط الدم الانبساطي (mmHg)",
         "family": "وجود تاريخ عائلي للسكري", "smoking": "التدخين حاليًا",
         "activity": "ممارسة نشاط بدني بانتظام", "yes": "نعم", "no": "لا",
         "analyze": "حلّل المؤشرات", "demo": "تحميل مثال تجريبي",
         "required": "من فضلك أكمل الحقول الرقمية الأربعة.",
         "invalid": "تأكد من إدخال أرقام صحيحة في كل الحقول.",
-        "range": "راجع القيم: العمر 18–110، السكر 40–500، BMI من 10–80، والضغط الانقباضي 60–260.",
+        "range": "راجع الحدود: العمر 18–120، السكر 40–600، ومؤشر كتلة الجسم 10–80، والضغط الانقباضي 70–250 والانبساطي 40–150 ملم زئبق.",
+        "diastolic_order": "يجب أن تكون قراءة الضغط الانبساطي أقل من قراءة الضغط الانقباضي.",
         "results": "نتيجتك", "results_sub": "ملخص تعليمي مبني على البيانات التي أدخلتها فقط.",
         "score": "النتيجة التوضيحية", "out_of": "من 100", "back": "→ تعديل البيانات",
         "factors": "المؤشرات التي أثرت في النتيجة", "none": "لم تضف العوامل المعروضة نقاطًا إضافية.",
@@ -76,7 +79,8 @@ TEXT = {
         "smoking_tip": "إذا كنت مدخنًا، اسأل مختصًا صحيًا عن وسائل الدعم المناسبة للإقلاع.",
         "age_tip": "العمر عامل واحد فقط؛ ناقش تاريخك الصحي والفحوصات المناسبة مع المختص.",
         "general_tip": "حافظ على المتابعة الدورية، وناقش أي أعراض أو مخاوف مع مختص مؤهل.",
-        "footer": "GlycoSense · نموذج تعليمي · لا يتم حفظ بيانات المرضى",
+        "hero_eyebrow": "جليكوسينس · المؤشرات الصحية",
+        "footer": "جليكوسينس · نموذج تعليمي · لا يتم حفظ بيانات المرضى",
         "factor_names": {"glucose":"سكر الدم الصائم", "bmi":"مؤشر كتلة الجسم", "blood_pressure":"ضغط الدم الانقباضي", "family_history":"التاريخ العائلي", "physical_activity":"النشاط البدني", "smoking":"التدخين", "age":"العمر"},
     },
 }
@@ -89,6 +93,15 @@ if "page" not in st.session_state:
     st.session_state.page = "form"
 if "assessment" not in st.session_state:
     st.session_state.assessment = None
+
+# Keep widget values independent of translated labels and reruns.
+for _key, _default in {
+    "age": "", "glucose": "", "bmi": "", "bp": "", "diastolic_bp": "",
+    "family": False, "smoking": False, "activity": "yes",
+    "language_select": st.session_state.lang, "theme_select": st.session_state.theme,
+}.items():
+    if _key not in st.session_state:
+        st.session_state[_key] = _default
 
 lang = st.session_state.lang
 t = TEXT[lang]
@@ -108,7 +121,10 @@ st.markdown(f"""
 [data-testid="stHeader"] {{ background: transparent; }}
 .block-container {{ max-width: 1050px; padding-top: 1.5rem; padding-bottom: 3rem; }}
 html, body, [class*="css"] {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
-[data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"] {{ direction: {'rtl' if rtl else 'ltr'}; text-align: {'right' if rtl else 'left'}; }}
+html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"], .block-container {{ direction: {'rtl' if rtl else 'ltr'}; }}
+[data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"], [data-testid="stCaptionContainer"], [data-testid="stAlert"] {{ direction: {'rtl' if rtl else 'ltr'}; text-align: {'right' if rtl else 'left'}; }}
+[data-testid="stWidgetLabel"] {{ width: 100%; }}
+[data-testid="stSelectbox"], [data-testid="stTextInput"], [data-testid="stCheckbox"] {{ direction: {'rtl' if rtl else 'ltr'}; }}
 .hero {{ background: linear-gradient(135deg, {panel}, {'#183449' if dark else '#eaf7f5'}); border: 1px solid {border}; border-radius: 24px; padding: 28px 30px; margin: 8px 0 22px; }}
 .eyebrow {{ color: {accent}; letter-spacing: 2px; font-size: 11px; font-weight: 800; }}
 .hero h1 {{ color: {text}; font-size: clamp(30px, 5vw, 46px); margin: 8px 0; }}
@@ -127,19 +143,19 @@ top1, top2, top3 = st.columns([5, 1.4, 1.5])
 with top1:
     st.markdown(f"<div class='eyebrow'>{t['tag']}</div>", unsafe_allow_html=True)
 with top2:
-    chosen_lang = st.selectbox(t["language"], ["ar", "en"], index=0 if lang == "ar" else 1, format_func=lambda x: "العربية" if x == "ar" else "English", label_visibility="collapsed")
+    chosen_lang = st.selectbox(t["language"], ["ar", "en"], index=0 if lang == "ar" else 1, format_func=lambda x: "العربية" if x == "ar" else "English", label_visibility="collapsed", key="language_select")
     if chosen_lang != lang:
         st.session_state.lang = chosen_lang
         st.rerun()
 with top3:
-    chosen_theme = st.selectbox(t["theme"], ["dark", "light"], index=0 if dark else 1, format_func=lambda x: t["dark"] if x == "dark" else t["light"], label_visibility="collapsed")
+    chosen_theme = st.selectbox(t["theme"], ["dark", "light"], index=0 if dark else 1, format_func=lambda x: t["dark"] if x == "dark" else t["light"], label_visibility="collapsed", key="theme_select")
     if chosen_theme != st.session_state.theme:
         st.session_state.theme = chosen_theme
         st.rerun()
 
 st.markdown(f"""
 <div class="hero">
-  <div class="eyebrow">GLYCOSENSE · HEALTH INDICATORS</div>
+  <div class="eyebrow">{t['hero_eyebrow']}</div>
   <h1>{t['brand']}</h1>
   <p>{t['subtitle']}</p>
 </div>
@@ -156,9 +172,10 @@ if st.session_state.page == "form":
             st.session_state.glucose = "112"
             st.session_state.bmi = "27.4"
             st.session_state.bp = "132"
+            st.session_state.diastolic_bp = "84"
             st.session_state.family = True
             st.session_state.smoking = False
-            st.session_state.activity = t["yes"]
+            st.session_state.activity = "yes"
             st.rerun()
 
     with st.form("assessment_form"):
@@ -166,9 +183,10 @@ if st.session_state.page == "form":
         with c1:
             age_raw = st.text_input(t["age"], key="age", placeholder="—")
             glucose_raw = st.text_input(t["glucose"], key="glucose", placeholder="—")
-        with c2:
             bmi_raw = st.text_input(t["bmi"], key="bmi", placeholder="—")
+        with c2:
             bp_raw = st.text_input(t["bp"], key="bp", placeholder="—")
+            diastolic_raw = st.text_input(t["diastolic"], key="diastolic_bp", placeholder="—")
         st.markdown("---")
         c3, c4, c5 = st.columns(3)
         with c3:
@@ -176,11 +194,11 @@ if st.session_state.page == "form":
         with c4:
             smoking = st.checkbox(t["smoking"], key="smoking")
         with c5:
-            activity = st.selectbox(t["activity"], [t["yes"], t["no"]], key="activity")
+            activity = st.selectbox(t["activity"], ["yes", "no"], format_func=lambda value: t[value], key="activity")
         submitted = st.form_submit_button(t["analyze"], type="primary", use_container_width=True)
 
     if submitted:
-        raw_values = [age_raw.strip(), glucose_raw.strip(), bmi_raw.strip(), bp_raw.strip()]
+        raw_values = [age_raw.strip(), glucose_raw.strip(), bmi_raw.strip(), bp_raw.strip(), diastolic_raw.strip()]
         if not all(raw_values):
             st.error(t["required"])
         else:
@@ -188,12 +206,16 @@ if st.session_state.page == "form":
                 data = {
                     "age": int(age_raw), "fasting_glucose": float(glucose_raw),
                     "bmi": float(bmi_raw), "systolic_bp": int(bp_raw),
+                    "diastolic_bp": int(diastolic_raw),
                     "family_history": family, "smoking": smoking,
-                    "physical_activity": "yes" if activity == t["yes"] else "no",
+                    "physical_activity": activity,
                 }
-                if not (18 <= data["age"] <= 110 and 40 <= data["fasting_glucose"] <= 500
-                        and 10 <= data["bmi"] <= 80 and 60 <= data["systolic_bp"] <= 260):
+                if not (18 <= data["age"] <= 120 and 40 <= data["fasting_glucose"] <= 600
+                        and 10 <= data["bmi"] <= 80 and 70 <= data["systolic_bp"] <= 250
+                        and 40 <= data["diastolic_bp"] <= 150):
                     st.error(t["range"])
+                elif data["diastolic_bp"] >= data["systolic_bp"]:
+                    st.error(t["diastolic_order"])
                 else:
                     st.session_state.assessment = {"data": data, "result": assess(data)}
                     st.session_state.page = "results"
