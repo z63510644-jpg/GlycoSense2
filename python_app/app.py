@@ -21,7 +21,7 @@ TEXT = {
         "family": "Family history of diabetes", "smoking": "Currently smoking",
         "activity": "Regular physical activity", "yes": "Yes", "no": "No",
         "analyze": "Analyze my indicators", "demo": "Load demo example",
-        "required": "Please complete all four numeric fields.",
+        "required": "Please complete all five numeric fields.",
         "invalid": "Please enter valid numbers in all fields.",
         "range": "Check the ranges: age 18–120, glucose 40–600, BMI 10–80, systolic pressure 70–250, and diastolic pressure 40–150 mmHg.",
         "diastolic_order": "Diastolic pressure must be lower than systolic pressure.",
@@ -57,7 +57,7 @@ TEXT = {
         "family": "وجود تاريخ عائلي للسكري", "smoking": "التدخين حاليًا",
         "activity": "ممارسة نشاط بدني بانتظام", "yes": "نعم", "no": "لا",
         "analyze": "حلّل المؤشرات", "demo": "تحميل مثال تجريبي",
-        "required": "من فضلك أكمل الحقول الرقمية الأربعة.",
+        "required": "من فضلك أكمل الحقول الرقمية الخمسة.",
         "invalid": "تأكد من إدخال أرقام صحيحة في كل الحقول.",
         "range": "راجع الحدود: العمر 18–120، السكر 40–600، ومؤشر كتلة الجسم 10–80، والضغط الانقباضي 70–250 والانبساطي 40–150 ملم زئبق.",
         "diastolic_order": "يجب أن تكون قراءة الضغط الانبساطي أقل من قراءة الضغط الانقباضي.",
@@ -178,24 +178,25 @@ if st.session_state.page == "form":
             st.session_state.activity = "yes"
             st.rerun()
 
-    with st.form("assessment_form"):
-        c1, c2 = st.columns(2)
-        with c1:
-            age_raw = st.text_input(t["age"], key="age", placeholder="—")
-            glucose_raw = st.text_input(t["glucose"], key="glucose", placeholder="—")
-            bmi_raw = st.text_input(t["bmi"], key="bmi", placeholder="—")
-        with c2:
-            bp_raw = st.text_input(t["bp"], key="bp", placeholder="—")
-            diastolic_raw = st.text_input(t["diastolic"], key="diastolic_bp", placeholder="—")
-        st.markdown("---")
-        c3, c4, c5 = st.columns(3)
-        with c3:
-            family = st.checkbox(t["family"], key="family")
-        with c4:
-            smoking = st.checkbox(t["smoking"], key="smoking")
-        with c5:
-            activity = st.selectbox(t["activity"], ["yes", "no"], format_func=lambda value: t[value], key="activity")
-        submitted = st.form_submit_button(t["analyze"], type="primary", use_container_width=True)
+    # Keep controls outside a form so each keystroke is committed to session_state.
+    # This prevents unsubmitted values from disappearing when the language selector reruns the app.
+    c1, c2 = st.columns(2)
+    with c1:
+        age_raw = st.text_input(t["age"], key="age", placeholder="—")
+        glucose_raw = st.text_input(t["glucose"], key="glucose", placeholder="—")
+        bmi_raw = st.text_input(t["bmi"], key="bmi", placeholder="—")
+    with c2:
+        bp_raw = st.text_input(t["bp"], key="bp", placeholder="—")
+        diastolic_raw = st.text_input(t["diastolic"], key="diastolic_bp", placeholder="—")
+    st.markdown("---")
+    c3, c4, c5 = st.columns(3)
+    with c3:
+        family = st.checkbox(t["family"], key="family")
+    with c4:
+        smoking = st.checkbox(t["smoking"], key="smoking")
+    with c5:
+        activity = st.selectbox(t["activity"], ["yes", "no"], format_func=lambda value: t[value], key="activity")
+    submitted = st.button(t["analyze"], type="primary", use_container_width=True)
 
     if submitted:
         raw_values = [age_raw.strip(), glucose_raw.strip(), bmi_raw.strip(), bp_raw.strip(), diastolic_raw.strip()]
